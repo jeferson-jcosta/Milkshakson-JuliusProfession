@@ -1,0 +1,37 @@
+-- Options panel: Options > AddOns > Milkshakson > Julius Profession
+local _, ns = ...
+local L = ns.L
+
+function ns:BuildOptions(db)
+    local UI = MilkshaksonUI
+    if not UI then return end
+    local R = function() if ns.Refresh then ns.Refresh() end end
+
+    local p = UI:NewPanel("Julius Profession", L.CFG_DESC)
+
+    UI:Section(p, L.CFG_WINDOW)
+    UI:Check(p, L.CFG_AUTOSHOW, nil, function() return db.autoShow end, function(v) db.autoShow = v; R() end)
+    UI:Check(p, L.CFG_ATTACH, L.CFG_ATTACH_TIP, function() return db.attach end, function(v) db.attach = v; R() end)
+    UI:Buttons(p, { { L.CFG_RESET, function() SlashCmdList.JULIUSPROFESSION("reset") end } })
+
+    UI:Section(p, L.CFG_LIST)
+    UI:Check(p, L.CFG_YELLOW, nil, function() return db.yellow end, function(v) db.yellow = v; R() end)
+    UI:Check(p, L.CFG_GREEN, nil, function() return db.green end, function(v) db.green = v; R() end)
+    UI:Check(p, L.CFG_BANK, nil, function() return db.bank end, function(v) db.bank = v; R() end)
+    UI:Check(p, L.CFG_TRAINER, nil, function() return db.trainer end, function(v) db.trainer = v; R() end)
+
+    UI:Section(p, L.CFG_HOW)
+    UI:Note(p, L.CFG_HOW_NOTE)
+
+    UI:Section(p, L.CFG_LANGUAGE)
+    UI:Language(p, ns, db, R)
+
+    UI:Support(p)
+
+    ns.optionsPanel = p
+    ns.optionsCategory = UI:Register(p, "Julius Profession")
+end
+
+function ns:OpenOptions()
+    if MilkshaksonUI then MilkshaksonUI:Open(ns.optionsCategory) end
+end

@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: Milkshakson - Julius Profession
+## Category: Milkshakson
+## Notes: Level your professions the cheap way: what to craft next with what is in your bags, materials sold by NPCs and what you gather or loot. No Auction House.
+## Notes-ptBR: Suba suas profissões do jeito barato: o que criar em seguida com o que está nas bolsas, materiais vendidos por NPCs e o que você coleta ou saqueia. Sem Casa de Leilões.
+## Author: JJC
+## Version: 0.1.0
+## IconTexture: Interface\Icons\INV_Misc_Note_01
+## SavedVariables: JuliusProfessionDB
+## AddonCompartmentFunc: JuliusProfession_OnAddonCompartmentClick
+
+Libs\MilkshaksonUI.lua
+
+# Locale system + English (required)
+Locales\Locales.lua
+Locales\enUS.lua
+
+# Language packs (optional)
+Locales\ptBR.lua
+
+Learn.lua
+Planner.lua
+JuliusProfession.lua
+Options.lua
