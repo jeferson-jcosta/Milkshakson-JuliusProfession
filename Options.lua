@@ -8,6 +8,7 @@ function ns:BuildOptions(db)
     local R = function() if ns.Refresh then ns.Refresh() end end
 
     local p = UI:NewPanel("Julius Profession", L.CFG_DESC)
+    if UI.FairPlay then UI:FairPlay(p, ns.localeCode) end -- fair play notice (all Milkshakson addons)
 
     UI:Section(p, L.CFG_WINDOW)
     UI:Check(p, L.CFG_AUTOSHOW, nil, function() return db.autoShow end, function(v) db.autoShow = v; R() end)
