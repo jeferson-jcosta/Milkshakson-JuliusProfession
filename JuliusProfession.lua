@@ -28,6 +28,41 @@ local function ProfFrame()
     return _G.ProfessionsFrame or _G.TradeSkillFrame
 end
 
+-- The profession window is open: from the game's TRADE_SKILL_SHOW / CLOSE
+-- (the profession API keeps answering after it closes, and the game's window
+-- is only created the first time it opens, so neither tells it alone).
+local profOpen = false
+
+-- Things other addons (or the game) put along the right edge of the
+-- profession window, e.g. a column of profession tabs: the window goes after
+-- the last one shown there, so nothing is covered. Found by position at run
+-- time (frames that start at that edge, overlap it in height and are narrow).
+local function EdgeRight(pf)
+    local edge, top, bottom = pf:GetRight(), pf:GetTop(), pf:GetBottom()
+    if not (edge and top and bottom) then return nil end
+    local right = edge
+    local function look(f, depth)
+        if not f or f == frame or f == pf then return end
+        local ok, shown = pcall(f.IsVisible, f)
+        if not ok or not shown then return end
+        local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+        if l and r and t and b and l >= edge - 24 and l <= right + 8 and r > right
+            and r - l <= 160 and t > bottom and b < top then
+            right = r
+        end
+        if depth > 0 and f.GetChildren then
+            for _, c in ipairs({ f:GetChildren() }) do look(c, depth - 1) end
+        end
+    end
+    -- twice: a tab that starts right after another one is found on the second pass
+    for _ = 1, 2 do
+        if pf.GetChildren then for _, c in ipairs({ pf:GetChildren() }) do look(c, 2) end end
+        if UIParent.GetChildren then for _, c in ipairs({ UIParent:GetChildren() }) do look(c, 1) end end
+    end
+    return right - edge
+end
+ns.EdgeRight = EdgeRight
+
 ---------------------------------------------------------------------------
 -- Window
 ---------------------------------------------------------------------------
@@ -35,7 +70,8 @@ local function Place()
     frame:ClearAllPoints()
     local pf = ProfFrame()
     if db.attach and pf and pf:IsShown() then
-        frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", 2, 0)
+        local ok, dx = pcall(EdgeRight, pf)
+        frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", 2 + ((ok and dx) or 0), 0)
     elseif db.point then
         frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", db.point[1], db.point[2])
     else
@@ -222,7 +258,7 @@ end
 local function Refresh()
     if not (db and frame) then return end
     local pf = ProfFrame()
-    local open = ns:Context() ~= nil and (not pf or pf:IsShown())
+    local open = profOpen and ns:Context() ~= nil and (not pf or pf:IsShown())
     if not (db.shown and (open or not db.autoShow)) then frame:Hide(); return end
 
     local plan = open and ns:Plan({ yellow = db.yellow, green = db.green, bank = db.bank })
@@ -305,10 +341,14 @@ events:SetScript("OnEvent", function(_, event, arg1)
         ns:LearnTrainer()
         RequestRefresh()
     elseif event == "TRADE_SKILL_SHOW" then
+        profOpen = true
         if db.autoShow then db.shown = true end
         RequestRefresh()
+        -- other addons add their tabs beside the window a moment later: place again
+        C_Timer.After(1, function() if profOpen and frame:IsShown() then Place() end end)
     elseif event == "TRADE_SKILL_CLOSE" then
-        if db.autoShow then frame:Hide() end
+        profOpen = false
+        if db.autoShow then frame:Hide() else RequestRefresh() end
     else
         RequestRefresh()
     end
