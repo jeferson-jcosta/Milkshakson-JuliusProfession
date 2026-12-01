@@ -1,6 +1,12 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **New look**: sections with a coloured band and space between them; every recipe on two lines — name, status and cost on top, **its materials one by one below** (icon + have/need, the item's tooltip on hover, with bags / bank / vendor / where to get it).
+- **Skill bar** thick, with the skill (163 / 225) above it and the percentage on it; the part still to go in grey.
+- **Selected recipe highlighted**: the one you click here, or pick in the game's profession window.
+- **Trainer: why learn it**, written under the recipe (its colour in the game, nothing else gives points, learnable at skill X...), all reasons in the tooltip.
+- **"Julius with 4 jobs" is now a checkbox at the bottom** of the window (the bag button in the header is gone), with what it changes beside it: "2 hidden: need the AH" (hover for which ones) or "Nothing here needs the AH". Materials in the bank count, so a Mana Potion in the bank doesn't need the AH.
+- **Maxed profession**: "Julius won't spend another cent leveling it."
 - **Theme Alliance / Horde** (blue / red, as the other Milkshakson addons): window, header band and title in the theme colors, faction crest behind the list; switch in the header (click Alliance / Horde, right click your faction) and "Window colors" in the options. Addon icon: a coin.
 - **Julius mode** (on by default): only the cheapest option to craft (and to gather, when it gives a better colour) and the cheapest recipe to learn. Cheapest = gold at vendors + vendor sell value of the materials you use. Option "Only the cheapest" turns it off.
 - **Trainer list without useless recipes**: recipes that would not give skill points are no longer suggested (grey in the game, or needing no more skill than a recipe you know that is already grey). Training cost shown on the row.

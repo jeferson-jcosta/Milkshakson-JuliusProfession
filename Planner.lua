@@ -127,9 +127,15 @@ function ns:Plan(opts)
     if not base then return nil end
     local plan = {
         name = base.professionName or child.professionName or "?",
-        now = {}, farm = {}, learned = {},
+        now = {}, farm = {}, learned = {}, hiddenAH = {}, trainer = {},
     }
     plan.skill, plan.max = ns.SkillOf(base, child)
+    -- at the top: nothing more to spend on this one
+    if plan.max > 0 and plan.skill >= plan.max then
+        plan.maxed = true
+        plan.trainerKnown = ns:TrainerRecipes(plan.name) ~= nil
+        return plan
+    end
     local ids = Call(C_TradeSkillUI.GetAllRecipeIDs) or {}
 
     -- pass 1: learned recipes and what they make; recipes not learned yet
@@ -168,6 +174,8 @@ function ns:Plan(opts)
             local cost, value, canNow, missing, vendorOnly, skip = 0, 0, math.huge, {}, true, false
             for _, g in ipairs(r.reagents) do
                 g.have = ItemCount(g.itemID, opts.bank)
+                g.bags = opts.bank and ItemCount(g.itemID, false) or g.have
+                g.inBank = math.max(0, g.have - g.bags)             -- the game's window counts bags only
                 g.vendor = ns:Vendor(g.itemID)
                 g.ah = ns:AHPrice(g.itemID)
                 local maker = makes[g.itemID]
@@ -184,7 +192,12 @@ function ns:Plan(opts)
                     cost = cost + g.qty * g.vendor.price
                 elseif not g.craft and not Farmable(g.itemID) and g.have < g.qty then
                     -- only the Auction House sells it: Julius doesn't go there
-                    if not opts.rich then skip = true break end
+                    if not opts.rich then
+                        skip = true
+                        plan.hiddenAH[#plan.hiddenAH + 1] = { name = r.name, item = g.itemID }
+                        break
+                    end
+                    r.needsAH = true
                     g.kind = "ah"
                     cost = cost + g.qty * (g.ah or 0)
                     if not g.ah then r.noPrice = true end
@@ -218,22 +231,30 @@ function ns:Plan(opts)
     -- trainer: recipes not learned yet that would give skill points.
     -- Colour from the game when it lists the recipe; otherwise a recipe that
     -- needs no more skill than one you know that is already grey is grey too.
-    plan.trainer = {}
     local t = ns:TrainerRecipes(plan.name)
+    local craftable = #plan.now + #plan.farm > 0
     if t then
         local greyReq = 0
         for name, e in pairs(t) do
             if plan.learned[name] == "grey" and e.req and e.req > greyReq then greyReq = e.req end
         end
+        plan.greyReq = greyReq
         for name, e in pairs(t) do
             local u = unlearned[name]
             local gives
             if u and u.diff ~= nil then gives = Wanted(u.diff, u.canSkillUp, opts)
             else gives = e.req ~= nil and e.req > greyReq end
             if gives and not plan.learned[name] and e.status ~= "used" and e.req and e.req <= plan.max then
-                plan.trainer[#plan.trainer + 1] = { name = name, req = e.req, cost = e.cost or 0, npc = e.npc, zone = e.zone,
+                local tr = { name = name, req = e.req, cost = e.cost or 0, npc = e.npc, zone = e.zone,
                     now = e.req <= plan.skill, diff = u and u.diff, icon = u and u.icon, output = u and u.output,
                     recipeID = u and u.id }
+                -- why learn it (what the game tells, in order of weight)
+                tr.why = {}
+                if not tr.now then tr.why[#tr.why + 1] = { "LATER", e.req, plan.skill } end
+                if not craftable then tr.why[#tr.why + 1] = { "NOTHING" } end
+                if tr.diff ~= nil then tr.why[#tr.why + 1] = { "COLOR", tr.diff }
+                else tr.why[#tr.why + 1] = { "GUESS", greyReq } end
+                plan.trainer[#plan.trainer + 1] = tr
             end
         end
         -- learnable now first, the cheapest of them; then the nearest skill

@@ -12,9 +12,9 @@ Open one of your professions: the Julius window opens next to it.
 
 **Julius mode** (on by default, like Julius counting every copper): only the cheapest option of each list. Cheapest = gold paid at vendors plus what a vendor would pay for the materials you use (no Auction House). Turn it off in the options to see every option.
 
-**Julius doesn't go to the Auction House**: a recipe that needs something only the AH sells (a consumable like a Mana Potion, not made by any of your professions) is left out. The AH is used only when it is cheaper than the vendor (price from Auctionator, if installed). **Julius with 4 jobs** (off; the bag button in the window header, beside the gear, or the options) brings those recipes back. Materials one of your other professions makes show as "craft it: Alchemy" (seen when you open that profession).
+**Julius doesn't go to the Auction House**: a recipe that needs something only the AH sells (a consumable like a Mana Potion, not made by any of your professions) is left out. The AH is used only when it is cheaper than the vendor (price from Auctionator, if installed). **Julius with 4 jobs** (off; the checkbox at the bottom of the window, or the options) brings those recipes back; beside it the window says how many recipes are hidden because they need the AH (hover for which). Materials in your bank count (option). Materials one of your other professions makes show as "craft it: Alchemy" (seen when you open that profession).
 
-Hover a recipe to see the item it makes, with its stats as in your bags, then every material and where it comes from (bags, vendor with NPC name, zone and price, one of your own recipes, or gather/loot). Click to open the recipe.
+Each recipe shows its materials under the name, one by one (icon + have/need); hover one for the item and where it comes from (bags / bank, vendor with NPC name, zone and price, one of your own recipes, or gather/loot). Hover the recipe for the item it makes, with its stats as in your bags. Click to select it in the profession window (highlighted here, also when you pick it in the game's window). Trainer recipes say why to learn them. A maxed profession: Julius won't spend another cent.
 
 Only the game's own information is used (no other addon, no database):
 
