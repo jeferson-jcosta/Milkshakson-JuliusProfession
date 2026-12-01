@@ -17,6 +17,7 @@ function ns:BuildOptions(db)
 
     UI:Section(p, L.CFG_LIST)
     UI:Check(p, L.CFG_CHEAPEST, L.CFG_CHEAPEST_TIP, function() return db.cheapest end, function(v) db.cheapest = v; R() end)
+    UI:Check(p, L.CFG_RICH, L.CFG_RICH_TIP, function() return db.rich end, function(v) db.rich = v; R() end)
     UI:Check(p, L.CFG_YELLOW, nil, function() return db.yellow end, function(v) db.yellow = v; R() end)
     UI:Check(p, L.CFG_GREEN, nil, function() return db.green end, function(v) db.green = v; R() end)
     UI:Check(p, L.CFG_BANK, nil, function() return db.bank end, function(v) db.bank = v; R() end)

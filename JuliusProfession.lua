@@ -10,11 +10,11 @@ local ROW_H, HEAD_H = 18, 20
 local COLOR = { [0] = "ff8040", [1] = "ffff00", [2] = "40c040" }
 
 local defaults = { shown = true, autoShow = true, attach = true, yellow = true, green = false,
-    bank = true, trainer = true, cheapest = true, point = nil, locale = nil }
+    bank = true, trainer = true, cheapest = true, rich = false, point = nil, locale = nil }
 
 local db
 local function PlanOpts()
-    return { yellow = db.yellow, green = db.green, bank = db.bank, cheapest = db.cheapest }
+    return { yellow = db.yellow, green = db.green, bank = db.bank, cheapest = db.cheapest, rich = db.rich }
 end
 local frame, scroll, content, title, empty, prof, bar
 local TOP = 30          -- header band (addon name, gear, close)
@@ -203,7 +203,9 @@ end
 local function SourceLine(g)
     local name = ns.ItemName(g.itemID) or ("#" .. g.itemID)
     local parts = { ("%dx %s"):format(g.qty, name), L.SRC_BAGS:format(g.have or 0) }
-    if g.kind == "vendor" then
+    if g.kind == "ah" then
+        parts[#parts + 1] = g.ah and L.SRC_AH:format(Money(g.ah)) or L.SRC_AH_NOPRICE
+    elseif g.kind == "vendor" then
         parts[#parts + 1] = L.SRC_VENDOR_NPC:format(Money(g.vendor.price), g.vendor.npc or "?", g.vendor.zone or "?")
     elseif g.kind == "craft" then
         parts[#parts + 1] = L.SRC_CRAFT:format(g.craft.name or "?")
@@ -230,7 +232,7 @@ local function Row_OnEnter(self)
         ItemTip(r.output, r.name)
         GameTooltip:AddLine(L.TIP_SKILLUP:format(DiffText(r.diff)), 1, 1, 1)
         for _, g in ipairs(r.reagents) do
-            local col = g.kind == "vendor" and { 0.6, 0.9, 1 } or (g.have >= g.qty and { 0.4, 1, 0.4 } or { 1, 0.6, 0.4 })
+            local col = (g.kind == "vendor" or g.kind == "ah") and { 0.6, 0.9, 1 } or (g.have >= g.qty and { 0.4, 1, 0.4 } or { 1, 0.6, 0.4 })
             GameTooltip:AddLine(SourceLine(g), col[1], col[2], col[3], true)
         end
         if r.cost > 0 then

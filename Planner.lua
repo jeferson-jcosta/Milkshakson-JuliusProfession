@@ -52,6 +52,20 @@ local function SellPrice(itemID)
 end
 ns.SellPrice = SellPrice
 
+-- Can you gather or loot it yourself? Trade goods, reagents, gems and misc
+-- (cloth, herbs, ore, elementals...) yes; a consumable, a weapon or armour
+-- (a Mana Potion) is made by someone else: that is the Auction House.
+-- Unknown class: not blocked (no data, no guess).
+local FARMABLE = { [3] = true, [5] = true, [7] = true, [15] = true }
+local function Farmable(itemID)
+    local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if type(f) ~= "function" then return true end
+    local ok, classID = pcall(function() return select(6, f(itemID)) end)
+    if not ok or type(classID) ~= "number" then return true end
+    return FARMABLE[classID] == true
+end
+ns.Farmable = Farmable
+
 local function InLine(id, base, child)
     local f = C_TradeSkillUI.IsRecipeInSkillLine
     if type(f) ~= "function" then return true end
@@ -142,20 +156,38 @@ function ns:Plan(opts)
         end
     end
 
+    local outputs = {}
+    for _, r in ipairs(recipes) do if r.output then outputs[r.output] = true end end
+    ns:LearnCrafts(plan.name, outputs)
+
     -- pass 2: recipes that still give points, and how to source them
     for _, r in ipairs(recipes) do
         if Wanted(r.diff, r.canSkillUp, opts) then
             -- cost = gold paid at the vendor; value = what a vendor would pay
             -- for the materials you use from bags / gathering (the AH is never used)
-            local cost, value, canNow, missing, vendorOnly = 0, 0, math.huge, {}, true
+            local cost, value, canNow, missing, vendorOnly, skip = 0, 0, math.huge, {}, true, false
             for _, g in ipairs(r.reagents) do
                 g.have = ItemCount(g.itemID, opts.bank)
                 g.vendor = ns:Vendor(g.itemID)
+                g.ah = ns:AHPrice(g.itemID)
                 local maker = makes[g.itemID]
                 g.craft = (maker and maker ~= r) and maker or nil
-                if g.vendor then
+                if not g.craft then
+                    local other = ns:OtherCraft(g.itemID, plan.name)
+                    if other then g.craft = { name = other, other = true } end
+                end
+                if g.vendor and g.ah and g.ah < g.vendor.price then
+                    g.kind = "ah"                       -- cheaper at the AH than at the vendor
+                    cost = cost + g.qty * g.ah
+                elseif g.vendor then
                     g.kind = "vendor"
                     cost = cost + g.qty * g.vendor.price
+                elseif not g.craft and not Farmable(g.itemID) and g.have < g.qty then
+                    -- only the Auction House sells it: Julius doesn't go there
+                    if not opts.rich then skip = true break end
+                    g.kind = "ah"
+                    cost = cost + g.qty * (g.ah or 0)
+                    if not g.ah then r.noPrice = true end
                 else
                     g.kind = g.craft and "craft" or "farm"
                     vendorOnly = false
@@ -164,14 +196,17 @@ function ns:Plan(opts)
                     if g.have < g.qty then missing[#missing + 1] = g end
                 end
             end
-            r.cost, r.value, r.total, r.missing, r.vendorOnly = cost, value, cost + value, missing, vendorOnly
-            r.canNow = vendorOnly and math.huge or canNow
-            if r.canNow > 0 then plan.now[#plan.now + 1] = r else plan.farm[#plan.farm + 1] = r end
+            if not skip then
+                r.cost, r.value, r.total, r.missing, r.vendorOnly = cost, value, cost + value, missing, vendorOnly
+                r.canNow = vendorOnly and math.huge or canNow
+                if r.canNow > 0 then plan.now[#plan.now + 1] = r else plan.farm[#plan.farm + 1] = r end
+            end
         end
     end
 
     local function order(a, b)
         if a.diff ~= b.diff then return a.diff < b.diff end           -- orange first
+        if (a.noPrice or false) ~= (b.noPrice or false) then return not a.noPrice end
         if a.total ~= b.total then return a.total < b.total end       -- then the cheapest
         if #a.missing ~= #b.missing then return #a.missing < #b.missing end
         if a.canNow ~= b.canNow then return a.canNow > b.canNow end

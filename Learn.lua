@@ -96,3 +96,46 @@ end
 function ns:TrainerRecipes(professionName)
     return ns.db and professionName and ns.db.trainers[professionName]
 end
+
+---------------------------------------------------------------------------
+-- Your other professions: what each one makes (seen when you opened it),
+-- so a Mana Potion is "craft it: Alchemy" for an alchemist.
+-- db.crafts[character][itemID] = profession name
+---------------------------------------------------------------------------
+local function CharKey()
+    local name = UnitName and UnitName("player") or "?"
+    local realm = GetRealmName and GetRealmName() or ""
+    return name .. "-" .. realm
+end
+
+function ns:LearnCrafts(profName, outputs)
+    local db = ns.db
+    if not (db and profName) then return end
+    db.crafts = db.crafts or {}
+    local key = CharKey()
+    local t = db.crafts[key] or {}
+    db.crafts[key] = t
+    for id, p in pairs(t) do if p == profName then t[id] = nil end end -- forgotten recipes go
+    for id in pairs(outputs) do t[id] = profName end
+end
+
+-- The other profession of yours that makes this item, or nil.
+function ns:OtherCraft(itemID, currentProf)
+    local db = ns.db
+    local t = db and db.crafts and db.crafts[CharKey()]
+    local p = t and t[itemID]
+    if p and p ~= currentProf then return p end
+end
+
+---------------------------------------------------------------------------
+-- Auction House price: only if Auctionator is installed (optional, its
+-- public v1 API). Julius only goes there when it is cheaper than the vendor,
+-- or with "Julius with 4 jobs" on.
+---------------------------------------------------------------------------
+function ns:AHPrice(itemID)
+    local A = rawget(_G, "Auctionator")
+    local api = type(A) == "table" and type(A.API) == "table" and A.API.v1
+    if type(api) ~= "table" or type(api.GetAuctionPriceByItemID) ~= "function" then return nil end
+    local ok, v = pcall(api.GetAuctionPriceByItemID, "Milkshakson-JuliusProfession", itemID)
+    if ok and type(v) == "number" and v > 0 then return v end
+end
