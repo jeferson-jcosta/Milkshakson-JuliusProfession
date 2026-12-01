@@ -1,6 +1,10 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.2.0 (beta)
+
+_"This update cost you two cents!" - Julius_
+
+- **What's new** popup after each update (once), and a "What's new" button in the options; every update opens with Julius's line.
 - **Up to which skill a recipe gives points**: recipes to learn show where they turn yellow, green and grey (e.g. "Yellow at 180 · green at 195 · grey at 210"), also in every recipe tooltip. With **SkillUp Forever** installed (optional) all three come from its data and make the colour of trainer recipes exact; without it, only the grey point the game gives ("Gives points until skill 210"). Trainer recipes already grey by the time you can learn them are no longer suggested.
 - Notes in the window (e.g. "Visit your trainer once...") are shown whole, wrapped, no longer cut with "...".
 - **Opens at the trainer too**: talking to the trainer of one of your professions opens Julius beside it with what to learn now (at your skill) and, below, the next skill steps (the next 4 skill levels where the trainer has something worth it). It plans from your recipes as seen the last time you opened that profession (kept per character). (Fixed: it didn't open when the trainer's list arrived a moment after its window.)

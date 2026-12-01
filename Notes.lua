@@ -1,0 +1,61 @@
+-- Release notes shown once after an update (MilkshaksonUI:WhatsNew) and by the
+-- "What's new" button in Options. Newest first; en = English, pt = Portuguese.
+-- At each release: add the new version on top (from CHANGELOG.md).
+-- Every update opens with Julius's line (added here, not in each entry).
+local ADDON, ns = ...
+
+ns.JULIUS_LINE = {
+    en = "**\"This update cost you two cents!\"** - Julius",
+    pt = "**\"Esta atualização te custou dois centavos!\"** - Julius",
+}
+
+ns.NOTES = {
+    { v = "0.2.0",
+      en = {
+        "**Julius mode:** only the cheapest way up - one recipe to craft, one to learn. No Auction House (unless \"Julius with 4 jobs\").",
+        "**At the trainer** Julius opens too: what to learn now, then the next skill steps.",
+        "**Up to which skill a recipe gives points** (yellow / green / grey), with SkillUp Forever installed (optional); the grey point alone without it.",
+        "A recipe is suggested to learn only when it becomes the next one to craft (better colour or cheaper).",
+        "Materials under each recipe (have/need, bank icon), click a material you can craft to open its recipe.",
+        "Alliance / Horde theme, \"Only my bags\" filter, always in front of other windows.",
+      },
+      pt = {
+        "**Modo Julius:** só o jeito mais barato de subir - uma receita para criar, uma para aprender. Sem Casa de Leilões (a não ser com \"Julius com 4 empregos\").",
+        "**No treinador** o Julius abre também: o que aprender agora, e os próximos degraus de skill.",
+        "**Até que skill uma receita dá pontos** (amarela / verde / cinza), com o SkillUp Forever instalado (opcional); sem ele, só o ponto cinza.",
+        "Uma receita só é sugerida para aprender quando vira a próxima a criar (cor melhor ou mais barata).",
+        "Materiais embaixo de cada receita (tem/precisa, ícone do banco); clique num material que você cria para abrir a receita dele.",
+        "Tema Aliança / Horda, filtro \"Só das bolsas\", sempre à frente das outras janelas.",
+      } },
+}
+
+local function Version()
+    local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    return get and get(ADDON, "Version") or "?"
+end
+
+-- the notes with Julius's line on top of every version
+local function WithJulius()
+    local out = {}
+    for i, n in ipairs(ns.NOTES) do
+        local e = { v = n.v, en = { ns.JULIUS_LINE.en }, pt = { ns.JULIUS_LINE.pt } }
+        for _, l in ipairs(n.en or {}) do e.en[#e.en + 1] = l end
+        for _, l in ipairs(n.pt or {}) do e.pt[#e.pt + 1] = l end
+        out[i] = e
+    end
+    return out
+end
+
+function ns:ShowWhatsNew(force)
+    local UI = MilkshaksonUI
+    if not (UI and UI.WhatsNew) then return end
+    UI:WhatsNew({ title = "Julius Profession", version = Version(), notes = WithJulius(),
+        db = ns.db, lang = ns.localeCode, force = force })
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:SetScript("OnEvent", function()
+    f:UnregisterAllEvents()
+    ns:ShowWhatsNew(false)
+end)
