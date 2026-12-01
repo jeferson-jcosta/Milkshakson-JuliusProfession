@@ -5,8 +5,8 @@
 local ADDON, ns = ...
 
 ns.JULIUS_LINE = {
-    en = "**\"This update cost you two cents!\"** - Julius",
-    pt = "**\"Esta atualização te custou dois centavos!\"** - Julius",
+    en = "> \"This update cost you two cents!\" - Julius",
+    pt = "> \"Esta atualização te custou dois centavos!\" - Julius",
 }
 
 ns.NOTES = {
@@ -49,7 +49,7 @@ end
 function ns:ShowWhatsNew(force)
     local UI = MilkshaksonUI
     if not (UI and UI.WhatsNew) then return end
-    UI:WhatsNew({ title = "Julius Profession", version = Version(), notes = WithJulius(),
+    UI:WhatsNew({ title = "Julius Profession", addon = ADDON, accent = ns.Theme and ns.Theme:Get().accent, version = Version(), notes = WithJulius(),
         db = ns.db, lang = ns.localeCode, force = force })
 end
 

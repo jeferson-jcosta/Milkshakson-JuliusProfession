@@ -1,5 +1,9 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+
+- **What's new window redesigned:** header in the addon's theme color with its icon, a card per version, headings, quotes and bullets (shared MilkshaksonUI v13). README with emoji headings.
+
 ## 0.2.0 (beta)
 
 _"This update cost you two cents!" - Julius_

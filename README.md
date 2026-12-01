@@ -1,8 +1,8 @@
-# Milkshakson - Julius Profession
+# 🪙 Milkshakson - Julius Profession
 
 Level your professions the cheap way, **without the Auction House**: the addon tells you what to craft next with what is in your bags, materials sold by NPCs and what you gather or loot.
 
-## How it works
+## ⚙️ How it works
 
 Open one of your professions: the Julius window opens next to it.
 
@@ -24,7 +24,7 @@ Only the game's own information is used (no other addon, no database):
 
 So the more vendors and trainers you visit, the better the guide gets.
 
-## Commands
+## ⌨️ Commands
 
 | Command | |
 | --- | --- |
@@ -34,12 +34,12 @@ So the more vendors and trainers you visit, the better the guide gets.
 | `/jp vendors` | How many vendor items are known |
 | `/jp lang <code\|auto>` | Language |
 
-## Options
+## 🛠️ Options
 
 Optional: **SkillUp Forever** — when installed, its skill bands (yellow / green / grey) are shown and used for the colour of recipes to learn.
 
 Options > AddOns > **Milkshakson > Julius Profession**: show with the profession window, attach to it, only the cheapest (Julius mode), include yellow/green recipes, count the bank, show trainer recipes, language.
 
-## License
+## 📄 License
 
 MIT
