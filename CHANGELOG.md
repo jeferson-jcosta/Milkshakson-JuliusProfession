@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **"Only my bags" checkbox** in the window's footer (the same as the "count the bank" option): on, only your bags count, as in the game's window. **Bank icon** beside a material when part of what you have is in the bank (go get it first).
 - **New look**: sections with a coloured band and space between them; every recipe on two lines — name, status and cost on top, **its materials one by one below** (icon + have/need, the item's tooltip on hover, with bags / bank / vendor / where to get it).
 - **Skill bar** thick, with the skill (163 / 225) above it and the percentage on it; the part still to go in grey.
 - **Selected recipe highlighted**: the one you click here, or pick in the game's profession window.

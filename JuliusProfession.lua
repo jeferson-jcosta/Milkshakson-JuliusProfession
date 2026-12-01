@@ -7,7 +7,7 @@ local L = ns.L
 local PREFIX = "|cff33ff99[Julius]|r "
 local W, H = 340, 430
 local ROW_H, HEAD_H, REC_H, GAP = 20, 24, 44, 8   -- note row, section header, recipe row (2 lines), between sections
-local FOOT = 28                                    -- footer: "4 jobs" check + what it hides
+local FOOT = 46                                    -- footer: "4 jobs" + "only my bags" checks, what is hidden under them
 local COLOR = { [0] = "ff8040", [1] = "ffff00", [2] = "40c040" }
 
 local defaults = { shown = true, autoShow = true, attach = true, yellow = true, green = false,
@@ -17,7 +17,7 @@ local db
 local function PlanOpts()
     return { yellow = db.yellow, green = db.green, bank = db.bank, cheapest = db.cheapest, rich = db.rich }
 end
-local frame, scroll, content, title, empty, prof, bar, skillText, jobsCheck, hiddenBtn
+local frame, scroll, content, title, empty, prof, bar, skillText, jobsCheck, bagsCheck, hiddenBtn
 local TOP = 30          -- header band (addon name, gear, close)
 local SUB = 50          -- profession line + skill bar under it
 local rows = {}
@@ -210,7 +210,7 @@ local function Build()
     jobsCheck = CreateFrame("CheckButton", "JuliusProfessionJobs", frame, "UICheckButtonTemplate")
     frame.jobs = jobsCheck
     jobsCheck:SetSize(22, 22)
-    jobsCheck:SetPoint("BOTTOMLEFT", 8, 6)
+    jobsCheck:SetPoint("BOTTOMLEFT", 8, 24)
     jobsCheck.label = jobsCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     jobsCheck.label:SetPoint("LEFT", jobsCheck, "RIGHT", 2, 0)
     local function JobsTip(self)
@@ -227,13 +227,34 @@ local function Build()
     end)
     jobsCheck:SetScript("OnEnter", JobsTip)
     jobsCheck:SetScript("OnLeave", GameTooltip_Hide)
+    -- "Only my bags": the bank does not count (the same setting as in the options)
+    bagsCheck = CreateFrame("CheckButton", "JuliusProfessionBags", frame, "UICheckButtonTemplate")
+    frame.bags = bagsCheck
+    bagsCheck:SetSize(22, 22)
+    bagsCheck:SetPoint("BOTTOMLEFT", 176, 24)
+    bagsCheck.label = bagsCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    bagsCheck.label:SetPoint("LEFT", bagsCheck, "RIGHT", 2, 0)
+    local function BagsTip(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.BAGS_LABEL, 1, 0.82, 0)
+        GameTooltip:AddLine(L.BAGS_TIP, 1, 1, 1, true)
+        GameTooltip:Show()
+    end
+    bagsCheck:SetScript("OnClick", function(self)
+        db.bank = not self:GetChecked()
+        BagsTip(self)
+        ns.Refresh()
+    end)
+    bagsCheck:SetScript("OnEnter", BagsTip)
+    bagsCheck:SetScript("OnLeave", GameTooltip_Hide)
     hiddenBtn = CreateFrame("Button", nil, frame)
     frame.hidden = hiddenBtn
-    hiddenBtn:SetPoint("BOTTOMRIGHT", -10, 6)
-    hiddenBtn:SetSize(150, 22)
+    hiddenBtn:SetPoint("BOTTOMLEFT", 12, 5)
+    hiddenBtn:SetPoint("BOTTOMRIGHT", -12, 5)
+    hiddenBtn:SetHeight(16)
     hiddenBtn.text = hiddenBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hiddenBtn.text:SetPoint("RIGHT")
-    hiddenBtn.text:SetJustifyH("RIGHT")
+    hiddenBtn.text:SetPoint("LEFT")
+    hiddenBtn.text:SetJustifyH("LEFT")
     hiddenBtn:SetScript("OnEnter", function(self)
         local list = self.list
         if not (list and #list > 0) then return end
@@ -387,6 +408,7 @@ end
 
 -- One material under the recipe name: icon + "have/need", the item's tooltip.
 local CHIP_W = 58
+local BANK_ICON = " |TInterface\\Minimap\\Tracking\\Banker:12:12|t"
 local function Chip_OnEnter(self)
     local g = rawget(self, "g")   -- (rawget: frames may answer unknown keys)
     if not g then return end
@@ -524,14 +546,20 @@ local function RecipeRow(row, r, y, n)
     if r.cost > 0 then right = right .. "  " .. Money(r.cost) end
     row.right:SetText(right)
     -- the materials, one by one, under the name
+    local x = 32
     for k, g in ipairs(r.reagents) do
         local c = GetChip(row, k)
         c.g = g
         c.icon:SetTexture(ItemIcon(g.itemID))
         local col = (g.kind == "vendor" or g.kind == "ah") and "99e6ff" or (g.have >= g.qty and "66ff66" or "ff9966")
-        c.count:SetText(("|cff%s%d/%d|r"):format(col, math.min(g.have, 999), g.qty))
+        -- the bank icon when what you have is (partly) in the bank: go get it first
+        local bank = (g.inBank or 0) > 0 and (g.bags or 0) < g.qty and BANK_ICON or ""
+        c.count:SetText(("|cff%s%d/%d|r%s"):format(col, math.min(g.have, 999), g.qty, bank))
+        local w = 19 + math.ceil(c.count:GetStringWidth() or 30)
+        c:SetWidth(w)
         c:ClearAllPoints()
-        c:SetPoint("TOPLEFT", row, "TOPLEFT", 32 + (k - 1) * CHIP_W, -24)
+        c:SetPoint("TOPLEFT", row, "TOPLEFT", x, -24)
+        x = x + w + 10
         c:Show()
     end
     local on = ns.selected ~= nil and ns.selected == r.id
@@ -563,6 +591,8 @@ end
 local function Footer(plan)
     jobsCheck:SetChecked(db.rich and true or false)
     jobsCheck.label:SetText(L.JOBS_LABEL)
+    bagsCheck:SetChecked(not db.bank)
+    bagsCheck.label:SetText(L.BAGS_LABEL)
     local list, txt = plan and plan.hiddenAH or {}, ""
     if plan and not plan.maxed then
         if db.rich then txt = L.RICH_ON
