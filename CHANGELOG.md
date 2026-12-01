@@ -5,7 +5,7 @@
 - **Trainer list without useless recipes**: recipes that would not give skill points are no longer suggested (grey in the game, or needing no more skill than a recipe you know that is already grey). Training cost shown on the row.
 - **Hover shows the item**: the tooltip shows the item the recipe makes with its stats, as in the bags, then the materials.
 - Window icon: a coin.
-- **Julius doesn't go to the Auction House**: recipes that need something only the AH sells (e.g. a Mana Potion) are left out, unless it is in your bags or one of your other professions makes it. The AH is used only when it is cheaper than the vendor (Auctionator price, optional). New option **"Julius with 4 jobs"** (off) brings them back.
+- **Julius doesn't go to the Auction House**: recipes that need something only the AH sells (e.g. a Mana Potion) are left out, unless it is in your bags or one of your other professions makes it. The AH is used only when it is cheaper than the vendor (Auctionator price, optional). New option **"Julius with 4 jobs"** (off) brings them back — also a bag button in the window header to turn it on/off (coloured = on).
 - **New header**: the window says whose it is (addon icon + "Milkshakson - Julius Profession"), with the **gear (options)** and close button on the same line, same size, aligned. Under it, the profession with its skill and a progress bar.
 - **Fixed "0/0" skill** in the header: the game can give the profession tier as 0/0; now the real skill is shown (e.g. Tailoring 163/225).
 - **Click a suggestion to select it** in the profession window (it used to do nothing with the window already open).

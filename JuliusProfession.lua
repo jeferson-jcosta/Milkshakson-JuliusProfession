@@ -151,7 +151,38 @@ local function Build()
         GameTooltip:Show()
     end)
     gear:SetScript("OnLeave", GameTooltip_Hide)
-    title:SetPoint("RIGHT", gear, "LEFT", -6, 0)
+
+    -- "Julius with 4 jobs" (may use the Auction House): on / off right here
+    local jobs = CreateFrame("Button", "JuliusProfessionJobs", frame)
+    frame.jobs = jobs
+    jobs:SetSize(18, 18)
+    jobs:SetPoint("RIGHT", gear, "LEFT", -4, 0)
+    jobs.tex = jobs:CreateTexture(nil, "ARTWORK")
+    jobs.tex:SetAllPoints()
+    jobs.tex:SetTexture("Interface\\Icons\\INV_Misc_Bag_10")
+    jobs.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    jobs:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    function jobs:Update()
+        local on = db and db.rich
+        self.tex:SetDesaturated(not on)
+        self.tex:SetAlpha(on and 1 or 0.6)
+    end
+    local function JobsTip(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.CFG_RICH, 1, 0.82, 0)
+        GameTooltip:AddLine(db.rich and L.JOBS_ON or L.JOBS_OFF, 1, 1, 1)
+        GameTooltip:AddLine(L.CFG_RICH_TIP, 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end
+    jobs:SetScript("OnClick", function(self)
+        db.rich = not db.rich
+        self:Update()
+        JobsTip(self)
+        ns.Refresh()
+    end)
+    jobs:SetScript("OnEnter", JobsTip)
+    jobs:SetScript("OnLeave", GameTooltip_Hide)
+    title:SetPoint("RIGHT", jobs, "LEFT", -6, 0)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
 
@@ -365,6 +396,7 @@ local function Refresh()
     local open = profOpen and ns:Context() ~= nil and (not pf or pf:IsShown())
     if not (db.shown and (open or not db.autoShow)) then frame:Hide(); return end
 
+    frame.jobs:Update()
     local plan = open and ns:Plan(PlanOpts())
     local i, y = 0, 0
     if plan then
