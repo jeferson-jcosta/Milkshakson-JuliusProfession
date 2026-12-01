@@ -70,16 +70,35 @@ local function Reagents(id)
     return list, s.outputItemID, s.quantityMin
 end
 
--- Returns a plan: { base, child, skill, max, now = {...}, farm = {...}, learned = {name=true} }
+-- Skill and max of the open profession. The child (tier) info can come with
+-- 0/0 (seen in game: "Tailoring 0/0" while the game showed 163/225), so the
+-- first one with a max wins; last, the spellbook's profession list by name.
+function ns.SkillOf(base, child)
+    for _, p in ipairs({ child, base }) do
+        if p and (tonumber(p.maxSkillLevel) or 0) > 0 then return p.skillLevel or 0, p.maxSkillLevel end
+    end
+    if GetProfessions and GetProfessionInfo then
+        local list = { Call(GetProfessions) }
+        for k = 1, 6 do
+            local idx = list[k]
+            if idx then
+                local name, _, rank, maxRank = Call(GetProfessionInfo, idx)
+                if name and name == base.professionName and (maxRank or 0) > 0 then return rank or 0, maxRank end
+            end
+        end
+    end
+    return 0, 0
+end
+
+-- Returns a plan:{ base, child, skill, max, now = {...}, farm = {...}, learned = {name=true} }
 function ns:Plan(opts)
     local base, child = ns:Context()
     if not base then return nil end
     local plan = {
         name = base.professionName or child.professionName or "?",
-        skill = child.skillLevel or base.skillLevel or 0,
-        max = child.maxSkillLevel or base.maxSkillLevel or 0,
         now = {}, farm = {}, learned = {},
     }
+    plan.skill, plan.max = ns.SkillOf(base, child)
     local ids = Call(C_TradeSkillUI.GetAllRecipeIDs) or {}
 
     -- pass 1: learned recipes and what they make

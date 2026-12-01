@@ -1,6 +1,9 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **New header**: the window says whose it is (addon icon + "Milkshakson - Julius Profession"), with the **gear (options)** and close button on the same line, same size, aligned. Under it, the profession with its skill and a progress bar.
+- **Fixed "0/0" skill** in the header: the game can give the profession tier as 0/0; now the real skill is shown (e.g. Tailoring 163/225).
+- **Click a suggestion to select it** in the profession window (it used to do nothing with the window already open).
 - **No longer opens by itself**: the window only opens with the profession window (it used to pop up on bag, merchant or skill changes while no profession was open).
 - **No longer covers the tabs beside the profession window**: it is placed after whatever sits on that window's right edge (for example another addon's column of profession tabs), found at run time.
 - **Fair play notice** at the top of the options page (and in About): the addon follows the game's rules, only shows what the game already tells you, every action needs your own click. MilkshaksonUI v12.

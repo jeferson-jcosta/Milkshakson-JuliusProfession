@@ -13,7 +13,9 @@ local defaults = { shown = true, autoShow = true, attach = true, yellow = true, 
     bank = true, trainer = true, point = nil, locale = nil }
 
 local db
-local frame, scroll, content, title, empty
+local frame, scroll, content, title, empty, prof, bar
+local TOP = 30          -- header band (addon name, gear, close)
+local SUB = 24          -- profession line + skill bar under it
 local rows = {}
 
 local function Money(c)
@@ -104,22 +106,77 @@ local function Build()
     tinsert(UISpecialFrames, "JuliusProfessionFrame")
     frame:Hide()
 
+    -- header band: addon icon + "Milkshakson - Julius Profession", gear and close on one line
+    local band = frame:CreateTexture(nil, "BORDER")
+    band:SetPoint("TOPLEFT", 4, -4)
+    band:SetPoint("TOPRIGHT", -4, -4)
+    band:SetHeight(TOP - 4)
+    band:SetColorTexture(0.16, 0.12, 0.05, 0.9)
+    local line = frame:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("TOPLEFT", band, "BOTTOMLEFT", 0, 0)
+    line:SetPoint("TOPRIGHT", band, "BOTTOMRIGHT", 0, 0)
+    line:SetHeight(1)
+    line:SetColorTexture(1, 0.82, 0, 0.6)
+    local logo = frame:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(18, 18)
+    logo:SetPoint("LEFT", band, "LEFT", 5, 0)
+    logo:SetTexture("Interface\\Icons\\INV_Misc_Note_01")
+    logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local brand = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    brand:SetPoint("LEFT", logo, "RIGHT", 6, 0)
+    brand:SetText("Milkshakson -")
     title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", 10, -9)
-    title:SetPoint("RIGHT", -28, 0)
-    title:SetJustifyH("LEFT")
+    title:SetPoint("LEFT", brand, "RIGHT", 4, 0)
+    title:SetText(L.TITLE)
+    frame.title = title
 
-    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", 0, 0)
+    -- close and gear: same size, centered on the band
+    local close = CreateFrame("Button", "JuliusProfessionClose", frame, "UIPanelCloseButton")
+    close:SetSize(22, 22)
+    close:ClearAllPoints()
+    close:SetPoint("RIGHT", band, "RIGHT", -2, 0)
     close:SetScript("OnClick", function() db.shown = false; frame:Hide() end)
+    local gear = CreateFrame("Button", "JuliusProfessionGear", frame)
+    gear:SetSize(18, 18)
+    gear:SetPoint("RIGHT", close, "LEFT", -4, 0)
+    gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+    gear:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    gear:SetScript("OnClick", function() ns:OpenOptions() end)
+    gear:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.OPTIONS_TIP)
+        GameTooltip:Show()
+    end)
+    gear:SetScript("OnLeave", GameTooltip_Hide)
+    title:SetPoint("RIGHT", gear, "LEFT", -6, 0)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false)
+
+    -- the profession: name, skill and a bar (as the game's own window shows it)
+    prof = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.prof = prof
+    prof:SetPoint("TOPLEFT", 10, -(TOP + 5))
+    prof:SetJustifyH("LEFT")
+    bar = CreateFrame("StatusBar", nil, frame)
+    bar:SetPoint("LEFT", prof, "RIGHT", 8, 0)
+    bar:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
+    bar:SetHeight(8)
+    bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    bar:SetStatusBarColor(0.25, 0.45, 1)
+    bar:SetMinMaxValues(0, 1)
+    bar:SetValue(0)
+    local barBg = bar:CreateTexture(nil, "BACKGROUND")
+    barBg:SetAllPoints()
+    barBg:SetColorTexture(0, 0, 0, 0.6)
+    bar:Hide()
 
     empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    empty:SetPoint("TOPLEFT", 10, -34)
+    empty:SetPoint("TOPLEFT", 10, -(TOP + SUB + 4))
     empty:SetPoint("RIGHT", -10, 0)
     empty:SetJustifyH("LEFT")
 
     scroll = CreateFrame("ScrollFrame", nil, frame)
-    scroll:SetPoint("TOPLEFT", 6, -30)
+    scroll:SetPoint("TOPLEFT", 6, -(TOP + SUB))
     scroll:SetPoint("BOTTOMRIGHT", -6, 8)
     scroll:EnableMouseWheel(true)
     content = CreateFrame("Frame", nil, scroll)
@@ -177,9 +234,39 @@ local function Row_OnEnter(self)
     GameTooltip:Show()
 end
 
+-- Select a recipe in the game's profession window (as clicking it in its list).
+-- The game's recipe list first; C_TradeSkillUI.OpenRecipe last (it opens the
+-- window on the recipe, but does not change the selection once it is open).
+-- What worked is kept in db.lastSelect (diagnostics, not verified in game yet).
+function ns.SelectRecipe(id)
+    local d = { t = time and time() or 0, id = id, steps = {} }
+    if db then db.lastSelect = d end
+    local api = C_TradeSkillUI
+    local info = api and ns.Call(api.GetRecipeInfo, id)
+    local pf = _G.ProfessionsFrame
+    local page = pf and pf:IsShown() and pf.CraftingPage
+    local list = page and page.RecipeList
+    if info and list and type(list.SelectRecipe) == "function" then
+        local ok, err = pcall(list.SelectRecipe, list, info, true)
+        d.steps[#d.steps + 1] = "list " .. tostring(ok) .. (ok and "" or (" " .. tostring(err)))
+        if ok then return "list" end
+    end
+    if info and page and type(page.SelectRecipe) == "function" then
+        local ok, err = pcall(page.SelectRecipe, page, info)
+        d.steps[#d.steps + 1] = "page " .. tostring(ok) .. (ok and "" or (" " .. tostring(err)))
+        if ok then return "page" end
+    end
+    if api and api.OpenRecipe then
+        local ok = pcall(api.OpenRecipe, id)
+        d.steps[#d.steps + 1] = "open " .. tostring(ok)
+        if ok then return "open" end
+    end
+    return nil
+end
+
 local function Row_OnClick(self)
     local r = self.recipe
-    if r and C_TradeSkillUI and C_TradeSkillUI.OpenRecipe then ns.Call(C_TradeSkillUI.OpenRecipe, r.id) end
+    if r then ns.SelectRecipe(r.id) end
 end
 
 local function GetRow(i)
@@ -264,7 +351,10 @@ local function Refresh()
     local plan = open and ns:Plan({ yellow = db.yellow, green = db.green, bank = db.bank })
     local i, y = 0, 0
     if plan then
-        title:SetText(L.HEADER:format(plan.name, plan.skill, plan.max))
+        prof:SetText(L.HEADER:format(plan.name, plan.skill, plan.max))
+        bar:SetMinMaxValues(0, math.max(1, plan.max))
+        bar:SetValue(plan.skill)
+        bar:SetShown(plan.max > 0)
         local function section(label, list, fn)
             if #list == 0 then return end
             i = i + 1; HeaderRow(GetRow(i), label, y); y = y - HEAD_H
@@ -288,7 +378,8 @@ local function Refresh()
         end
         empty:SetText(#plan.now + #plan.farm == 0 and L.NOTHING or "")
     else
-        title:SetText(L.TITLE)
+        prof:SetText("")
+        bar:Hide()
         empty:SetText(L.NO_PROFESSION)
     end
     empty:SetShown(empty:GetText() ~= "" and i == 0)
