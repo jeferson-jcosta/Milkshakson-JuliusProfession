@@ -13,6 +13,9 @@ function ns:BuildOptions(db)
     UI:Section(p, L.CFG_WINDOW)
     UI:Check(p, L.CFG_AUTOSHOW, nil, function() return db.autoShow end, function(v) db.autoShow = v; R() end)
     UI:Check(p, L.CFG_ATTACH, L.CFG_ATTACH_TIP, function() return db.attach end, function(v) db.attach = v; R() end)
+    UI:Note(p, L.CFG_THEME)
+    UI:Radio(p, { { "auto", L.CFG_THEME_AUTO }, { "alliance", L.CFG_THEME_ALLIANCE }, { "horde", L.CFG_THEME_HORDE } },
+        function() return db.theme or "auto" end, function(v) db.theme = v; ns.Theme:Apply() end)
     UI:Buttons(p, { { L.CFG_RESET, function() SlashCmdList.JULIUSPROFESSION("reset") end } })
 
     UI:Section(p, L.CFG_LIST)

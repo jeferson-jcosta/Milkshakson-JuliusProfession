@@ -95,6 +95,7 @@ local function Build()
             insets = { left = 3, right = 3, top = 3, bottom = 3 } })
         frame:SetBackdropColor(0, 0, 0, 0.85)
     end
+    ns.Theme:Skin(frame, "window", 150, 0.9)
     frame:SetMovable(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
@@ -114,12 +115,12 @@ local function Build()
     band:SetPoint("TOPLEFT", 4, -4)
     band:SetPoint("TOPRIGHT", -4, -4)
     band:SetHeight(TOP - 4)
-    band:SetColorTexture(0.16, 0.12, 0.05, 0.9)
+    ns.Theme:Skin(band, "accent", 0.22)
     local line = frame:CreateTexture(nil, "ARTWORK")
     line:SetPoint("TOPLEFT", band, "BOTTOMLEFT", 0, 0)
     line:SetPoint("TOPRIGHT", band, "BOTTOMRIGHT", 0, 0)
     line:SetHeight(1)
-    line:SetColorTexture(1, 0.82, 0, 0.6)
+    ns.Theme:Skin(line, "accent", 0.7)
     local logo = frame:CreateTexture(nil, "ARTWORK")
     logo:SetSize(18, 18)
     logo:SetPoint("LEFT", band, "LEFT", 5, 0)
@@ -132,6 +133,7 @@ local function Build()
     title:SetPoint("LEFT", brand, "RIGHT", 4, 0)
     title:SetText(L.TITLE)
     frame.title = title
+    ns.Theme:Skin(title, "title")
 
     -- close and gear: same size, centered on the band
     local close = CreateFrame("Button", "JuliusProfessionClose", frame, "UIPanelCloseButton")
@@ -156,7 +158,12 @@ local function Build()
     local jobs = CreateFrame("Button", "JuliusProfessionJobs", frame)
     frame.jobs = jobs
     jobs:SetSize(18, 18)
-    jobs:SetPoint("RIGHT", gear, "LEFT", -4, 0)
+    -- theme (faction crest): click Alliance / Horde, right click my faction
+    local theme = ns.Theme:Switch(frame)
+    frame.theme = theme
+    theme:SetSize(18, 18)
+    theme:SetPoint("RIGHT", gear, "LEFT", -4, 0)
+    jobs:SetPoint("RIGHT", theme, "LEFT", -4, 0)
     jobs.tex = jobs:CreateTexture(nil, "ARTWORK")
     jobs.tex:SetAllPoints()
     jobs.tex:SetTexture("Interface\\Icons\\INV_Misc_Bag_10")
@@ -468,6 +475,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         db.trainers = db.trainers or {}
         ns.db = db
         ns:ApplyLocale(db.locale)
+        ns.Theme:Init(db)
         Build()
         if ns.BuildOptions then ns:BuildOptions(db) end
         return

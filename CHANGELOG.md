@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **Theme Alliance / Horde** (blue / red, as the other Milkshakson addons): window, header band and title in the theme colors, faction crest behind the list; switch in the header (click Alliance / Horde, right click your faction) and "Window colors" in the options. Addon icon: a coin.
 - **Julius mode** (on by default): only the cheapest option to craft (and to gather, when it gives a better colour) and the cheapest recipe to learn. Cheapest = gold at vendors + vendor sell value of the materials you use. Option "Only the cheapest" turns it off.
 - **Trainer list without useless recipes**: recipes that would not give skill points are no longer suggested (grey in the game, or needing no more skill than a recipe you know that is already grey). Training cost shown on the row.
 - **Hover shows the item**: the tooltip shows the item the recipe makes with its stats, as in the bags, then the materials.
