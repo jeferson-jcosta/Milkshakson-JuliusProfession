@@ -166,11 +166,12 @@ function ns:Plan(opts)
     for _, r in ipairs(recipes) do if r.output then outputs[r.output] = true end end
     ns:LearnCrafts(plan.name, outputs)
 
-    -- pass 2: recipes that still give points, and how to source them
-    for _, r in ipairs(recipes) do
-        if Wanted(r.diff, r.canSkillUp, opts) then
-            -- cost = gold paid at the vendor; value = what a vendor would pay
-            -- for the materials you use from bags / gathering (the AH is never used)
+    -- How to get a recipe's materials and what it costs (for known recipes and
+    -- the trainer's). false = it needs the Auction House and Julius has 1 job.
+    -- cost = gold paid at the vendor; value = what a vendor would pay for the
+    -- materials you use from bags / gathering.
+    local function Source(r)
+        do
             local cost, value, canNow, missing, vendorOnly, skip = 0, 0, math.huge, {}, true, false
             for _, g in ipairs(r.reagents) do
                 g.have = ItemCount(g.itemID, opts.bank)
@@ -193,9 +194,8 @@ function ns:Plan(opts)
                 elseif not g.craft and not Farmable(g.itemID) and g.have < g.qty then
                     -- only the Auction House sells it: Julius doesn't go there
                     if not opts.rich then
-                        skip = true
-                        plan.hiddenAH[#plan.hiddenAH + 1] = { name = r.name, item = g.itemID }
-                        break
+                        plan.hiddenAH[#plan.hiddenAH + 1] = { name = r.name, item = g.itemID, train = r.train }
+                        return false
                     end
                     r.needsAH = true
                     g.kind = "ah"
@@ -209,11 +209,16 @@ function ns:Plan(opts)
                     if g.have < g.qty then missing[#missing + 1] = g end
                 end
             end
-            if not skip then
-                r.cost, r.value, r.total, r.missing, r.vendorOnly = cost, value, cost + value, missing, vendorOnly
-                r.canNow = vendorOnly and math.huge or canNow
-                if r.canNow > 0 then plan.now[#plan.now + 1] = r else plan.farm[#plan.farm + 1] = r end
-            end
+            r.cost, r.value, r.total, r.missing, r.vendorOnly = cost, value, cost + value, missing, vendorOnly
+            r.canNow = vendorOnly and math.huge or canNow
+            return true
+        end
+    end
+
+    -- pass 2: recipes that still give points, and how to source them
+    for _, r in ipairs(recipes) do
+        if Wanted(r.diff, r.canSkillUp, opts) and Source(r) then
+            if r.canNow > 0 then plan.now[#plan.now + 1] = r else plan.farm[#plan.farm + 1] = r end
         end
     end
 
@@ -227,6 +232,11 @@ function ns:Plan(opts)
     end
     table.sort(plan.now, order)
     table.sort(plan.farm, order)
+    -- the best way up with what you know (what Julius mode shows first)
+    -- (what you can make now; gathering only when it gives a better colour)
+    local best = plan.now[1]
+    if plan.farm[1] and (not best or plan.farm[1].diff < best.diff) then best = plan.farm[1] end
+    plan.best = best
 
     -- trainer: recipes not learned yet that would give skill points.
     -- Colour from the game when it lists the recipe; otherwise a recipe that
@@ -248,13 +258,33 @@ function ns:Plan(opts)
                 local tr = { name = name, req = e.req, cost = e.cost or 0, npc = e.npc, zone = e.zone,
                     now = e.req <= plan.skill, diff = u and u.diff, icon = u and u.icon, output = u and u.output,
                     recipeID = u and u.id }
-                -- why learn it (what the game tells, in order of weight)
-                tr.why = {}
-                if not tr.now then tr.why[#tr.why + 1] = { "LATER", e.req, plan.skill } end
-                if not craftable then tr.why[#tr.why + 1] = { "NOTHING" } end
-                if tr.diff ~= nil then tr.why[#tr.why + 1] = { "COLOR", tr.diff }
-                else tr.why[#tr.why + 1] = { "GUESS", greyReq } end
-                plan.trainer[#plan.trainer + 1] = tr
+                -- its materials, judged as the known recipes (vendor, bags, AH...)
+                local reagents = u and u.id and Reagents(u.id)
+                local ok = true
+                if reagents then
+                    tr.r = { name = name, reagents = reagents, diff = u.diff, train = true }
+                    ok = Source(tr.r)
+                end
+                -- worth learning? (learnable later: shown as what comes next)
+                local better
+                if ok and tr.now and best then
+                    if tr.diff == nil then ok = false                        -- can't compare: what you know will do
+                    elseif tr.diff < best.diff then better = { "BETTER", best.name }
+                    elseif tr.diff == best.diff and tr.r and (tr.r.total or 0) < (best.total or 0) then
+                        better = { "CHEAPER", best.name }
+                    else ok = false end
+                end
+                if ok then
+                    -- why learn it (what the game tells, in order of weight)
+                    tr.why = {}
+                    if not tr.now then tr.why[#tr.why + 1] = { "LATER", e.req, plan.skill } end
+                    if not craftable then tr.why[#tr.why + 1] = { "NOTHING" } end
+                    if better then tr.why[#tr.why + 1] = better end
+                    if tr.diff ~= nil then tr.why[#tr.why + 1] = { "COLOR", tr.diff }
+                    else tr.why[#tr.why + 1] = { "GUESS", greyReq } end
+                    if tr.r and tr.r.needsAH then tr.why[#tr.why + 1] = { "AH" } end
+                    plan.trainer[#plan.trainer + 1] = tr
+                end
             end
         end
         -- learnable now first, the cheapest of them; then the nearest skill

@@ -261,7 +261,8 @@ local function Build()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L.HIDDEN_TITLE, 1, 0.82, 0)
         for _, h in ipairs(list) do
-            GameTooltip:AddLine(L.HIDDEN_LINE:format(h.name or "?", ns.ItemName(h.item) or ("#" .. h.item)), 1, 1, 1, true)
+            local name = h.train and L.HIDDEN_TRAIN:format(h.name or "?") or (h.name or "?")
+            GameTooltip:AddLine(L.HIDDEN_LINE:format(name, ns.ItemName(h.item) or ("#" .. h.item)), 1, 1, 1, true)
         end
         GameTooltip:AddLine(L.HIDDEN_HOW, 0.6, 0.8, 1, true)
         GameTooltip:Show()
@@ -327,6 +328,9 @@ local function WhyText(w)
         return L.WHY_GREEN
     end
     if k == "GUESS" then return w[2] > 0 and L.WHY_GUESS:format(w[2]) or L.WHY_UNKNOWN end
+    if k == "BETTER" then return L.WHY_BETTER:format(w[2] or "?") end
+    if k == "CHEAPER" then return L.WHY_CHEAPER:format(w[2] or "?") end
+    if k == "AH" then return L.TIP_NEEDS_AH end
     return ""
 end
 
