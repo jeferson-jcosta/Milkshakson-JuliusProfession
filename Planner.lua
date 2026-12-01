@@ -128,9 +128,20 @@ local function Snapshot()
     if not base then return nil end
     local s = { name = base.professionName or child.professionName or "?", list = {} }
     s.skill, s.max = ns.SkillOf(base, child)
+    local dumped = false
     for _, id in ipairs(Call(C_TradeSkillUI.GetAllRecipeIDs) or {}) do
         local info = Call(C_TradeSkillUI.GetRecipeInfo, id)
         if info and info.name and InLine(id, base, child) then
+            -- diagnostics: which fields the game gives for a recipe (looking for
+            -- the skill where it turns grey, e.g. maxTrivialLevel), one learned recipe
+            if ns.db and info.learned and not dumped then
+                dumped = true
+                local d = { name = info.name }
+                for k, v in pairs(info) do
+                    if type(v) == "number" or type(v) == "boolean" then d[k] = v end
+                end
+                ns.db.infoFields = d
+            end
             local reagents, output = Reagents(id)
             s.list[#s.list + 1] = { id = id, name = info.name, learned = info.learned and true or false,
                 diff = info.relativeDifficulty, canSkillUp = info.canSkillUp, icon = info.icon,
