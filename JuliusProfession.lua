@@ -524,6 +524,7 @@ end
 -- reset a pooled row to: nothing shown but what the kind sets
 local function Clear(row)
     row.recipe, row.train = nil, nil
+    row.text:SetWordWrap(false)
     row.icon:Hide(); row.text:SetText(""); row.right:SetText(""); row.head:SetText(""); row.sub:SetText("")
     row.band:Hide(); row.sel:Hide(); row.selBar:Hide()
     row.bg:SetColorTexture(0, 0, 0, 0)
@@ -553,10 +554,14 @@ end
 local function NoteRow(row, text, y)
     Clear(row)
     row.text:ClearAllPoints()
-    row.text:SetPoint("LEFT", 10, 0); row.text:SetPoint("RIGHT", -8, 0)
+    row.text:SetPoint("TOPLEFT", 10, -4)
+    row.text:SetWidth(W - 12 - 18)
+    row.text:SetWordWrap(true)              -- the whole note, on as many lines as it takes
     row.text:SetText("|cff9d9d9d" .. text .. "|r")
+    local h = math.max(ROW_H, math.ceil(tonumber(row.text:GetStringHeight()) or 12) + 8)
     row:EnableMouse(false)
-    Place_(row, y, ROW_H)
+    Place_(row, y, h)
+    return h
 end
 
 local function Stripe(row, n)
@@ -699,7 +704,7 @@ function Refresh()
             section(L.SEC_TRAIN_NOW:format(plan.skill), cut(now), TrainerRow)
             if #now == 0 then
                 i = i + 1; HeaderRow(GetRow(i), L.SEC_TRAIN_NOW:format(plan.skill), y); y = y - HEAD_H
-                i = i + 1; NoteRow(GetRow(i), L.TRAIN_NONE, y); y = y - ROW_H
+                i = i + 1; y = y - NoteRow(GetRow(i), L.TRAIN_NONE, y)
             end
             for k = 1, math.min(#steps, 4) do
                 section(L.SEC_TRAIN_AT:format(steps[k]), cut(later[steps[k]]), TrainerRow)
@@ -714,7 +719,7 @@ function Refresh()
                 else
                     if i > 0 then y = y - GAP end
                     i = i + 1; HeaderRow(GetRow(i), L.SEC_TRAINER, y); y = y - HEAD_H
-                    i = i + 1; NoteRow(GetRow(i), L.SEC_TRAINER_NONE, y); y = y - ROW_H
+                    i = i + 1; y = y - NoteRow(GetRow(i), L.SEC_TRAINER_NONE, y)
                 end
             end
             empty:SetText(#plan.now + #plan.farm == 0 and L.NOTHING or "")

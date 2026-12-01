@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- Notes in the window (e.g. "Visit your trainer once...") are shown whole, wrapped, no longer cut with "...".
 - **Opens at the trainer too**: talking to the trainer of one of your professions opens Julius beside it with what to learn now (at your skill) and, below, the next skill steps (the next 4 skill levels where the trainer has something worth it). It plans from your recipes as seen the last time you opened that profession (kept per character). (Fixed: it didn't open when the trainer's list arrived a moment after its window.)
 - **Recipes to learn look like recipes to craft**: their materials under the name (icon + have/need) and the same tooltip (item stats, skill-up chance, each material and where it comes from, cost), then why to learn it.
 - **Always in front** while open: other addons' windows (e.g. a quest tracker) no longer cover it; menus and tooltips still show above it.
