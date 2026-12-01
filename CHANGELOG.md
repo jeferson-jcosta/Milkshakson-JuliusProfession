@@ -1,6 +1,9 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **A suggested recipe to learn is what you craft next**: it is suggested only if, once learned, it would be the one shown to craft (better colour, or same colour and cheaper; one you would have to gather for only beats what you can make now with a better colour). The colour of a recipe not learned yet is checked against the ones you know: one needing no more skill than a recipe already green for you is green too. And if the game listed a recipe orange that turns out easier once learned, its colours for unlearned recipes are no longer trusted.
+- **The reason to learn is shown whole** under the recipe (wraps onto more lines, no "...").
+- **Click a material you can craft** (e.g. Bolt of Silk Cloth under a recipe) to open its recipe in the profession window.
 - **Trainer suggestions judged like your recipes**: a recipe to learn is suggested only if its materials don't need the Auction House (unless "Julius with 4 jobs" is on; otherwise it is listed among the hidden ones) and it is worth it: a better colour or cheaper per craft than the best you can make now (the reason is written under it). Recipes you can learn later are still shown as what comes next.
 - **"Only my bags" checkbox** in the window's footer (the same as the "count the bank" option): on, only your bags count, as in the game's window. **Bank icon** beside a material when part of what you have is in the bank (go get it first).
 - **New look**: sections with a coloured band and space between them; every recipe on two lines — name, status and cost on top, **its materials one by one below** (icon + have/need, the item's tooltip on hover, with bags / bank / vendor / where to get it).

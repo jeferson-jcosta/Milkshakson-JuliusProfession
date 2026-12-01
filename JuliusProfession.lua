@@ -330,6 +330,10 @@ local function WhyText(w)
     if k == "GUESS" then return w[2] > 0 and L.WHY_GUESS:format(w[2]) or L.WHY_UNKNOWN end
     if k == "BETTER" then return L.WHY_BETTER:format(w[2] or "?") end
     if k == "CHEAPER" then return L.WHY_CHEAPER:format(w[2] or "?") end
+    if k == "LIKE" then
+        local c = w[2] == ns.DIFF.ORANGE and L.COL_ORANGE or w[2] == ns.DIFF.YELLOW and L.COL_YELLOW or L.COL_GREEN
+        return L.WHY_LIKE:format(w[3] or "?", c)
+    end
     if k == "AH" then return L.TIP_NEEDS_AH end
     return ""
 end
@@ -420,7 +424,20 @@ local function Chip_OnEnter(self)
     ItemTip(g.itemID, ns.ItemName(g.itemID))
     local col = (g.kind == "vendor" or g.kind == "ah") and { 0.6, 0.9, 1 } or (g.have >= g.qty and { 0.4, 1, 0.4 } or { 1, 0.6, 0.4 })
     GameTooltip:AddLine(SourceLine(g), col[1], col[2], col[3], true)
+    if g.craft and g.craft.id then GameTooltip:AddLine(L.TIP_CHIP_CRAFT:format(g.craft.name or "?"), 0.5, 0.8, 1, true) end
     GameTooltip:Show()
+end
+
+-- a material one of your recipes makes: the click opens that recipe
+local function Chip_OnClick(self, row)
+    local g = rawget(self, "g")
+    if g and g.craft and g.craft.id then
+        ns.selected = g.craft.id
+        ns.SelectRecipe(g.craft.id)
+        if Refresh then Refresh() end
+    else
+        Row_OnClick(row)
+    end
 end
 
 local function GetChip(row, k)
@@ -436,7 +453,7 @@ local function GetChip(row, k)
     c.count:SetPoint("LEFT", c.icon, "RIGHT", 3, 0)
     c:SetScript("OnEnter", Chip_OnEnter)
     c:SetScript("OnLeave", GameTooltip_Hide)
-    c:SetScript("OnClick", function(self) Row_OnClick(row) end)
+    c:SetScript("OnClick", function(self) Chip_OnClick(self, row) end)
     row.chips[k] = c
     return c
 end
@@ -471,7 +488,7 @@ local function GetRow(i)
     ns.Theme:Skin(row.head, "title")
     row.sub = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     row.sub:SetJustifyH("LEFT")
-    row.sub:SetWordWrap(false)
+    row.sub:SetWordWrap(true)
     local hl = row:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.08)
@@ -508,7 +525,7 @@ local function TopLine(row)
     row.text:SetPoint("RIGHT", row.right, "LEFT", -6, 0)
     row.sub:ClearAllPoints()
     row.sub:SetPoint("TOPLEFT", 32, -26)
-    row.sub:SetPoint("RIGHT", -8, 0)
+    row.sub:SetWidth(W - 12 - 32 - 8)   -- fixed width: the reason wraps, whole
 end
 
 local function HeaderRow(row, text, y)
@@ -584,8 +601,11 @@ local function TrainerRow(row, t, y, n)
     -- why: the first reason on the row, all of them in the tooltip
     local w = t.why and t.why[1]
     row.sub:SetText(w and ("|cffd0d0d0" .. WhyText(w) .. "|r") or "")
+    -- the whole reason, on as many lines as it takes
+    local h = math.max(REC_H, 26 + math.ceil(tonumber(row.sub:GetStringHeight()) or 12) + 6)
     row:EnableMouse(true)
-    Place_(row, y, REC_H)
+    Place_(row, y, h)
+    return h
 end
 
 ---------------------------------------------------------------------------
@@ -630,7 +650,7 @@ function Refresh()
             if #list == 0 then return end
             if i > 0 then y = y - GAP end
             i = i + 1; HeaderRow(GetRow(i), label, y); y = y - HEAD_H
-            for n, e in ipairs(list) do i = i + 1; fn(GetRow(i), e, y, n); y = y - REC_H end
+            for n, e in ipairs(list) do i = i + 1; y = y - (fn(GetRow(i), e, y, n) or REC_H) end
         end
         if plan.maxed then
             empty:SetText(L.MAXED:format(plan.name, plan.skill, plan.max))

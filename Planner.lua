@@ -140,7 +140,12 @@ function ns:Plan(opts)
 
     -- pass 1: learned recipes and what they make; recipes not learned yet
     -- (the game may list them with their colour) for the trainer list
-    local recipes, makes, unlearned = {}, {}, {}
+    local recipes, makes, unlearned, learnedDiff = {}, {}, {}, {}
+    -- the game's colour for recipes not learned yet is checked once you learn
+    -- one at the same skill: easier than it said -> not trusted any more
+    -- (seen: a trainer recipe listed orange that was green once learned)
+    local db = ns.db or {}
+    db.trainSeen = db.trainSeen or {}
     for _, id in ipairs(ids) do
         local info = Call(C_TradeSkillUI.GetRecipeInfo, id)
         if info and info.learned == false and info.name and InLine(id, base, child) then
@@ -152,6 +157,13 @@ function ns:Plan(opts)
             and not (info.isRecraft or info.isSalvageRecipe or info.isGatheringRecipe or info.isDummyRecipe) then
             local grey = info.relativeDifficulty == TRIVIAL or info.canSkillUp == false
             plan.learned[info.name or ""] = grey and "grey" or true
+            learnedDiff[info.name or ""] = grey and TRIVIAL or info.relativeDifficulty
+            local seen = info.name and db.trainSeen[info.name]
+            if seen then
+                local d = learnedDiff[info.name]
+                if seen.skill == plan.skill and type(d) == "number" and d > seen.diff then db.unlearnedColour = false end
+                db.trainSeen[info.name] = nil
+            end
             local reagents, output = Reagents(id)
             if reagents then
                 local r = { id = id, name = info.name, icon = info.icon, diff = info.relativeDifficulty,
@@ -249,30 +261,56 @@ function ns:Plan(opts)
             if plan.learned[name] == "grey" and e.req and e.req > greyReq then greyReq = e.req end
         end
         plan.greyReq = greyReq
+        local trust = db.unlearnedColour ~= false
+        -- A recipe that needs no more skill than one you know is at least as
+        -- easy as it: Hood (skill 145) is green -> Belt (skill 140) is green too.
+        local function Floor(req)
+            local d, from
+            for n2, e2 in pairs(t) do
+                local ld = learnedDiff[n2]
+                if type(ld) == "number" and e2.req and e2.req >= req and (not d or ld > d) then d, from = ld, n2 end
+            end
+            return d, from
+        end
+        -- would it be what Julius shows to craft once learned? (same order as the
+        -- lists: better colour, or same colour and cheaper; gathering only beats
+        -- what you can make now with a better colour)
+        local now1 = plan.now[1]
+        local function Worth(c)
+            if not best then return true end
+            local why
+            if c.diff < best.diff then why = { "BETTER", best.name }
+            elseif c.diff == best.diff and not c.noPrice and c.total < (best.total or 0) then why = { "CHEAPER", best.name }
+            else return false end
+            if c.canNow <= 0 and now1 and not (c.diff < now1.diff) then return false end
+            return why
+        end
         for name, e in pairs(t) do
             local u = unlearned[name]
+            local diff, like = u and trust and u.diff or nil, nil
+            if e.req then
+                local fd, from = Floor(e.req)
+                if fd and (diff == nil or fd > diff) then diff, like = fd, { fd, from } end
+            end
             local gives
-            if u and u.diff ~= nil then gives = Wanted(u.diff, u.canSkillUp, opts)
+            if diff ~= nil then gives = Wanted(diff, u and u.canSkillUp, opts)
             else gives = e.req ~= nil and e.req > greyReq end
             if gives and not plan.learned[name] and e.status ~= "used" and e.req and e.req <= plan.max then
                 local tr = { name = name, req = e.req, cost = e.cost or 0, npc = e.npc, zone = e.zone,
-                    now = e.req <= plan.skill, diff = u and u.diff, icon = u and u.icon, output = u and u.output,
+                    now = e.req <= plan.skill, diff = diff, icon = u and u.icon, output = u and u.output,
                     recipeID = u and u.id }
                 -- its materials, judged as the known recipes (vendor, bags, AH...)
                 local reagents = u and u.id and Reagents(u.id)
                 local ok = true
                 if reagents then
-                    tr.r = { name = name, reagents = reagents, diff = u.diff, train = true }
+                    tr.r = { name = name, reagents = reagents, diff = diff, train = true }
                     ok = Source(tr.r)
                 end
                 -- worth learning? (learnable later: shown as what comes next)
                 local better
                 if ok and tr.now and best then
-                    if tr.diff == nil then ok = false                        -- can't compare: what you know will do
-                    elseif tr.diff < best.diff then better = { "BETTER", best.name }
-                    elseif tr.diff == best.diff and tr.r and (tr.r.total or 0) < (best.total or 0) then
-                        better = { "CHEAPER", best.name }
-                    else ok = false end
+                    if diff == nil or not tr.r then ok = false               -- can't compare: what you know will do
+                    else better = Worth(tr.r); ok = better and true or false end
                 end
                 if ok then
                     -- why learn it (what the game tells, in order of weight)
@@ -280,10 +318,15 @@ function ns:Plan(opts)
                     if not tr.now then tr.why[#tr.why + 1] = { "LATER", e.req, plan.skill } end
                     if not craftable then tr.why[#tr.why + 1] = { "NOTHING" } end
                     if better then tr.why[#tr.why + 1] = better end
-                    if tr.diff ~= nil then tr.why[#tr.why + 1] = { "COLOR", tr.diff }
+                    if like then tr.why[#tr.why + 1] = { "LIKE", like[1], like[2] }
+                    elseif diff ~= nil then tr.why[#tr.why + 1] = { "COLOR", diff }
                     else tr.why[#tr.why + 1] = { "GUESS", greyReq } end
                     if tr.r and tr.r.needsAH then tr.why[#tr.why + 1] = { "AH" } end
                     plan.trainer[#plan.trainer + 1] = tr
+                    -- checked when you learn it (see pass 1)
+                    if u and u.diff ~= nil and trust and tr.now then
+                        db.trainSeen[name] = { diff = u.diff, skill = plan.skill }
+                    end
                 end
             end
         end
