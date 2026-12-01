@@ -42,6 +42,16 @@ local function ItemName(itemID)
 end
 ns.ItemName = ItemName
 
+-- What a vendor pays for one (GetItemInfo's sellPrice): the value of a
+-- material you already have or gather, since the guide never uses the AH.
+local function SellPrice(itemID)
+    local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if type(f) ~= "function" then return 0 end
+    local ok, v = pcall(function() return select(11, f(itemID)) end)
+    return (ok and type(v) == "number" and v > 0) and v or 0
+end
+ns.SellPrice = SellPrice
+
 local function InLine(id, base, child)
     local f = C_TradeSkillUI.IsRecipeInSkillLine
     if type(f) ~= "function" then return true end
@@ -90,7 +100,14 @@ function ns.SkillOf(base, child)
     return 0, 0
 end
 
--- Returns a plan:{ base, child, skill, max, now = {...}, farm = {...}, learned = {name=true} }
+-- The colours the player asked for (orange always; yellow / green by option).
+local function Wanted(d, canSkillUp, opts)
+    return canSkillUp ~= false and d ~= nil and d ~= TRIVIAL
+        and (d == ORANGE or (d == YELLOW and opts.yellow) or (d == GREEN and opts.green))
+end
+
+-- Returns a plan:{ name, skill, max, now = {...}, farm = {...}, trainer = {...},
+-- learned = {name=diff or true} }. opts.cheapest: only the cheapest of each list.
 function ns:Plan(opts)
     local base, child = ns:Context()
     if not base then return nil end
@@ -101,13 +118,20 @@ function ns:Plan(opts)
     plan.skill, plan.max = ns.SkillOf(base, child)
     local ids = Call(C_TradeSkillUI.GetAllRecipeIDs) or {}
 
-    -- pass 1: learned recipes and what they make
-    local recipes, makes = {}, {}
+    -- pass 1: learned recipes and what they make; recipes not learned yet
+    -- (the game may list them with their colour) for the trainer list
+    local recipes, makes, unlearned = {}, {}, {}
     for _, id in ipairs(ids) do
         local info = Call(C_TradeSkillUI.GetRecipeInfo, id)
+        if info and info.learned == false and info.name and InLine(id, base, child) then
+            local _, output = Reagents(id)
+            unlearned[info.name] = { id = id, icon = info.icon, diff = info.relativeDifficulty,
+                canSkillUp = info.canSkillUp, output = output }
+        end
         if info and info.learned and InLine(id, base, child)
             and not (info.isRecraft or info.isSalvageRecipe or info.isGatheringRecipe or info.isDummyRecipe) then
-            plan.learned[info.name or ""] = true
+            local grey = info.relativeDifficulty == TRIVIAL or info.canSkillUp == false
+            plan.learned[info.name or ""] = grey and "grey" or true
             local reagents, output = Reagents(id)
             if reagents then
                 local r = { id = id, name = info.name, icon = info.icon, diff = info.relativeDifficulty,
@@ -120,11 +144,10 @@ function ns:Plan(opts)
 
     -- pass 2: recipes that still give points, and how to source them
     for _, r in ipairs(recipes) do
-        local d = r.diff
-        local wanted = r.canSkillUp ~= false and d ~= nil and d ~= TRIVIAL
-            and (d == ORANGE or (d == YELLOW and opts.yellow) or (d == GREEN and opts.green))
-        if wanted then
-            local cost, canNow, missing, vendorOnly = 0, math.huge, {}, true
+        if Wanted(r.diff, r.canSkillUp, opts) then
+            -- cost = gold paid at the vendor; value = what a vendor would pay
+            -- for the materials you use from bags / gathering (the AH is never used)
+            local cost, value, canNow, missing, vendorOnly = 0, 0, math.huge, {}, true
             for _, g in ipairs(r.reagents) do
                 g.have = ItemCount(g.itemID, opts.bank)
                 g.vendor = ns:Vendor(g.itemID)
@@ -136,11 +159,12 @@ function ns:Plan(opts)
                 else
                     g.kind = g.craft and "craft" or "farm"
                     vendorOnly = false
+                    value = value + g.qty * SellPrice(g.itemID)
                     canNow = math.min(canNow, math.floor(g.have / g.qty))
                     if g.have < g.qty then missing[#missing + 1] = g end
                 end
             end
-            r.cost, r.missing, r.vendorOnly = cost, missing, vendorOnly
+            r.cost, r.value, r.total, r.missing, r.vendorOnly = cost, value, cost + value, missing, vendorOnly
             r.canNow = vendorOnly and math.huge or canNow
             if r.canNow > 0 then plan.now[#plan.now + 1] = r else plan.farm[#plan.farm + 1] = r end
         end
@@ -148,7 +172,7 @@ function ns:Plan(opts)
 
     local function order(a, b)
         if a.diff ~= b.diff then return a.diff < b.diff end           -- orange first
-        if a.cost ~= b.cost then return a.cost < b.cost end           -- cheapest at the vendor
+        if a.total ~= b.total then return a.total < b.total end       -- then the cheapest
         if #a.missing ~= #b.missing then return #a.missing < #b.missing end
         if a.canNow ~= b.canNow then return a.canNow > b.canNow end
         return (a.name or "") < (b.name or "")
@@ -156,21 +180,45 @@ function ns:Plan(opts)
     table.sort(plan.now, order)
     table.sort(plan.farm, order)
 
-    -- trainer: recipes not learned yet, nearest skill first
+    -- trainer: recipes not learned yet that would give skill points.
+    -- Colour from the game when it lists the recipe; otherwise a recipe that
+    -- needs no more skill than one you know that is already grey is grey too.
     plan.trainer = {}
     local t = ns:TrainerRecipes(plan.name)
     if t then
+        local greyReq = 0
         for name, e in pairs(t) do
-            if not plan.learned[name] and e.status ~= "used" and e.req and e.req <= plan.max then
-                plan.trainer[#plan.trainer + 1] = { name = name, req = e.req, cost = e.cost, npc = e.npc, zone = e.zone,
-                    now = e.req <= plan.skill }
+            if plan.learned[name] == "grey" and e.req and e.req > greyReq then greyReq = e.req end
+        end
+        for name, e in pairs(t) do
+            local u = unlearned[name]
+            local gives
+            if u and u.diff ~= nil then gives = Wanted(u.diff, u.canSkillUp, opts)
+            else gives = e.req ~= nil and e.req > greyReq end
+            if gives and not plan.learned[name] and e.status ~= "used" and e.req and e.req <= plan.max then
+                plan.trainer[#plan.trainer + 1] = { name = name, req = e.req, cost = e.cost or 0, npc = e.npc, zone = e.zone,
+                    now = e.req <= plan.skill, diff = u and u.diff, icon = u and u.icon, output = u and u.output,
+                    recipeID = u and u.id }
             end
         end
+        -- learnable now first, the cheapest of them; then the nearest skill
         table.sort(plan.trainer, function(a, b)
+            if a.now ~= b.now then return a.now end
+            if a.now and a.cost ~= b.cost then return a.cost < b.cost end
             if a.req ~= b.req then return a.req < b.req end
+            if a.cost ~= b.cost then return a.cost < b.cost end
             return a.name < b.name
         end)
     end
     plan.trainerKnown = t ~= nil
+
+    -- Julius mode: only the cheapest way up. Gathering is shown only when
+    -- nothing can be made now or it gives a better colour.
+    if opts.cheapest then
+        local now, farm = plan.now[1], plan.farm[1]
+        plan.now = { now }
+        plan.farm = (farm and (not now or farm.diff < now.diff)) and { farm } or {}
+        plan.trainer = { plan.trainer[1] }
+    end
     return plan
 end

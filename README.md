@@ -8,9 +8,11 @@ Open one of your professions: the Julius window opens next to it.
 
 - **Craft now (bags + vendor)**: recipes that still give skill points and that you can make right now with your bags, plus materials an NPC sells. Orange first (skill-up guaranteed), then yellow; cheapest vendor cost first. `x12` = how many you can make with what you have; `vendor` = everything is sold by NPCs.
 - **Gather / loot first**: recipes that still give points but need materials you don't have and no NPC sells. The row shows what is missing.
-- **Learn at the trainer**: recipes your trainer offers that you haven't learned, by skill required (green = can learn now).
+- **Learn at the trainer**: recipes your trainer offers that you haven't learned and that would still give skill points (green = can learn now). A recipe is skipped when the game shows it grey, or when it needs no more skill than one you know that is already grey.
 
-Hover a recipe for every material and where it comes from (bags, vendor with NPC name, zone and price, one of your own recipes, or gather/loot). Click to open the recipe.
+**Julius mode** (on by default, like Julius counting every copper): only the cheapest option of each list. Cheapest = gold paid at vendors plus what a vendor would pay for the materials you use (no Auction House). Turn it off in the options to see every option.
+
+Hover a recipe to see the item it makes, with its stats as in your bags, then every material and where it comes from (bags, vendor with NPC name, zone and price, one of your own recipes, or gather/loot). Click to open the recipe.
 
 Only the game's own information is used (no other addon, no database):
 
@@ -32,7 +34,7 @@ So the more vendors and trainers you visit, the better the guide gets.
 
 ## Options
 
-Options > AddOns > **Milkshakson > Julius Profession**: show with the profession window, attach to it, include yellow/green recipes, count the bank, show trainer recipes, language.
+Options > AddOns > **Milkshakson > Julius Profession**: show with the profession window, attach to it, only the cheapest (Julius mode), include yellow/green recipes, count the bank, show trainer recipes, language.
 
 ## License
 

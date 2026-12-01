@@ -10,9 +10,12 @@ local ROW_H, HEAD_H = 18, 20
 local COLOR = { [0] = "ff8040", [1] = "ffff00", [2] = "40c040" }
 
 local defaults = { shown = true, autoShow = true, attach = true, yellow = true, green = false,
-    bank = true, trainer = true, point = nil, locale = nil }
+    bank = true, trainer = true, cheapest = true, point = nil, locale = nil }
 
 local db
+local function PlanOpts()
+    return { yellow = db.yellow, green = db.green, bank = db.bank, cheapest = db.cheapest }
+end
 local frame, scroll, content, title, empty, prof, bar
 local TOP = 30          -- header band (addon name, gear, close)
 local SUB = 24          -- profession line + skill bar under it
@@ -120,7 +123,7 @@ local function Build()
     local logo = frame:CreateTexture(nil, "ARTWORK")
     logo:SetSize(18, 18)
     logo:SetPoint("LEFT", band, "LEFT", 5, 0)
-    logo:SetTexture("Interface\\Icons\\INV_Misc_Note_01")
+    logo:SetTexture("Interface\\Icons\\INV_Misc_Coin_02") -- Julius counts every copper
     logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local brand = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     brand:SetPoint("LEFT", logo, "RIGHT", 6, 0)
@@ -210,11 +213,21 @@ local function SourceLine(g)
     return table.concat(parts, " - ")
 end
 
+-- The item the recipe makes, as the game shows it in the bags (stats and
+-- all); our lines follow below. Without an item: the recipe name as title.
+local function ItemTip(itemID, name)
+    if itemID and GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, itemID) then
+        GameTooltip:AddLine(" ")
+    else
+        GameTooltip:SetText(name or "?", 1, 0.82, 0)
+    end
+end
+
 local function Row_OnEnter(self)
     local r, t = self.recipe, self.train
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if r then
-        GameTooltip:SetText(r.name or "?", 1, 0.82, 0)
+        ItemTip(r.output, r.name)
         GameTooltip:AddLine(L.TIP_SKILLUP:format(DiffText(r.diff)), 1, 1, 1)
         for _, g in ipairs(r.reagents) do
             local col = g.kind == "vendor" and { 0.6, 0.9, 1 } or (g.have >= g.qty and { 0.4, 1, 0.4 } or { 1, 0.6, 0.4 })
@@ -224,9 +237,11 @@ local function Row_OnEnter(self)
             local n = r.vendorOnly and 5 or math.max(1, math.min(r.canNow, 20))
             GameTooltip:AddLine(L.TIP_SHOP:format(n, Money(r.cost * n)), 0.8, 0.8, 0.8, true)
         end
+        if (r.value or 0) > 0 then GameTooltip:AddLine(L.TIP_VALUE:format(Money(r.value)), 0.8, 0.8, 0.8, true) end
         GameTooltip:AddLine(L.TIP_CLICK, 0.5, 0.8, 1)
     elseif t then
-        GameTooltip:SetText(t.name, 1, 0.82, 0)
+        ItemTip(t.output, t.name)
+        if t.diff ~= nil then GameTooltip:AddLine(L.TIP_SKILLUP:format(DiffText(t.diff)), 1, 1, 1) end
         GameTooltip:AddLine(L.TRAINER_REQ:format(t.req) .. (t.now and (" - " .. L.TRAINER_NOW) or ""), 1, 1, 1)
         if t.cost and t.cost > 0 then GameTooltip:AddLine(L.TRAINER_COST:format(Money(t.cost)), 1, 1, 1) end
         GameTooltip:AddLine(L.TRAINER_SEEN:format(t.npc or "?", t.zone or "?"), 0.8, 0.8, 0.8)
@@ -332,9 +347,9 @@ end
 
 local function TrainerRow(row, t, y)
     row.recipe, row.train = nil, t
-    row.icon:Hide()
+    if t.icon then row.icon:SetTexture(t.icon); row.icon:Show() else row.icon:Hide() end
     row.text:SetText((t.now and "|cff40ff40" or "|cff9d9d9d") .. t.name .. "|r")
-    row.right:SetText(L.TRAINER_REQ:format(t.req))
+    row.right:SetText(L.TRAINER_REQ:format(t.req) .. ((t.cost or 0) > 0 and ("  " .. Money(t.cost)) or ""))
     row:EnableMouse(true)
     Place_(row, y, ROW_H)
 end
@@ -348,7 +363,7 @@ local function Refresh()
     local open = profOpen and ns:Context() ~= nil and (not pf or pf:IsShown())
     if not (db.shown and (open or not db.autoShow)) then frame:Hide(); return end
 
-    local plan = open and ns:Plan({ yellow = db.yellow, green = db.green, bank = db.bank })
+    local plan = open and ns:Plan(PlanOpts())
     local i, y = 0, 0
     if plan then
         prof:SetText(L.HEADER:format(plan.name, plan.skill, plan.max))
@@ -469,7 +484,7 @@ SlashCmdList.JULIUSPROFESSION = function(msg)
         print(PREFIX .. L.VENDORS:format(n, m))
     elseif msg == "debug" then
         db.debug = not db.debug
-        local plan = ns:Plan({ yellow = db.yellow, green = db.green, bank = db.bank })
+        local plan = ns:Plan(PlanOpts())
         if not plan then print(PREFIX .. L.NO_PROFESSION); return end
         print(PREFIX .. ("%s %d/%d now=%d farm=%d trainer=%d"):format(plan.name, plan.skill, plan.max, #plan.now, #plan.farm, #plan.trainer))
         for _, list in ipairs({ plan.now, plan.farm }) do
