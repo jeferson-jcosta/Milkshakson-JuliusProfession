@@ -786,18 +786,20 @@ events:SetScript("OnEvent", function(_, event, arg1)
         RequestRefresh()
     elseif event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then
         local p = ns:LearnTrainer()
-        if event == "TRAINER_SHOW" then
-            -- a trainer of one of your professions: what to learn there opens too
-            local fake = { professionName = p }
-            local _, max = ns.SkillOf(fake, fake)
-            trainerOpen = p ~= nil and (ns:Snap(p) ~= nil or max > 0)
-            trainerProf = trainerOpen and p or nil
-            if trainerOpen and db.autoShow then db.shown = true end
+        if event == "TRAINER_SHOW" then ns.atNPC = true end
+        -- a profession trainer (its recipes have a skill requirement): what to
+        -- learn there opens too. The list can come empty on TRAINER_SHOW and
+        -- arrive with TRAINER_UPDATE, so both are looked at while you're there.
+        db.lastTrainer = { t = time and time() or 0, event = event, prof = p,
+            n = ns.Call(GetNumTrainerServices) or -1, snap = p and ns:Snap(p) ~= nil or false }
+        if ns.atNPC and p and not trainerOpen then
+            trainerOpen, trainerProf = true, p
+            if db.autoShow then db.shown = true end
         end
         RequestRefresh()
     elseif event == "TRAINER_CLOSED" then
         local was = TrainerMode()
-        trainerOpen, trainerProf = false, nil
+        trainerOpen, trainerProf, ns.atNPC = false, nil, false
         if was and db.autoShow then frame:Hide() else RequestRefresh() end
     elseif event == "TRADE_SKILL_SHOW" then
         profOpen = true
