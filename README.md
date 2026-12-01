@@ -8,7 +8,7 @@ Open one of your professions: the Julius window opens next to it.
 
 - **Craft now (bags + vendor)**: recipes that still give skill points and that you can make right now with your bags, plus materials an NPC sells. Orange first (skill-up guaranteed), then yellow; cheapest vendor cost first. `x12` = how many you can make with what you have; `vendor` = everything is sold by NPCs.
 - **Gather / loot first**: recipes that still give points but need materials you don't have and no NPC sells. The row shows what is missing.
-- **Learn at the trainer**: recipes your trainer offers that you haven't learned and that would still give skill points (green = can learn now). A recipe is skipped when the game shows it grey, or when it needs no more skill than one you know that is already grey.
+- **Learn at the trainer**: recipes your trainer offers that you haven't learned and that would still give skill points (green = can learn now). A recipe is skipped when the game shows it grey, or when it needs no more skill than one you know that is already grey. Suggested only when, once learned, it would be the next one to craft (better colour or cheaper). **At the trainer** Julius opens too: what to learn now, then the next skill steps (from your recipes as seen the last time you opened that profession).
 
 **Julius mode** (on by default, like Julius counting every copper): only the cheapest option of each list. Cheapest = gold paid at vendors plus what a vendor would pay for the materials you use (no Auction House). Turn it off in the options to see every option.
 

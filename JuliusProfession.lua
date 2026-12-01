@@ -38,6 +38,9 @@ end
 -- (the profession API keeps answering after it closes, and the game's window
 -- is only created the first time it opens, so neither tells it alone).
 local profOpen = false
+-- At a profession trainer (TRAINER_SHOW / TRAINER_CLOSED): which profession it teaches.
+local trainerOpen, trainerProf = false, nil
+local function TrainerMode() return trainerOpen and not profOpen and trainerProf ~= nil end
 
 -- Things other addons (or the game) put along the right edge of the
 -- profession window, e.g. a column of profession tabs: the window goes after
@@ -74,8 +77,11 @@ ns.EdgeRight = EdgeRight
 ---------------------------------------------------------------------------
 local function Place()
     frame:ClearAllPoints()
+    local tf = TrainerMode() and _G.ClassTrainerFrame
     local pf = ProfFrame()
-    if db.attach and pf and pf:IsShown() then
+    if db.attach and tf and tf:IsShown() then
+        frame:SetPoint("TOPLEFT", tf, "TOPRIGHT", 2, 0)
+    elseif db.attach and pf and pf:IsShown() and not TrainerMode() then
         local ok, dx = pcall(EdgeRight, pf)
         frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", 2 + ((ok and dx) or 0), 0)
     elseif db.point then
@@ -342,24 +348,29 @@ local function WhyText(w)
 end
 
 local function Row_OnEnter(self)
-    local r, t = self.recipe, self.train
+    local r, t = rawget(self, "recipe"), rawget(self, "train")
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    if r then
-        ItemTip(r.output, r.name)
-        GameTooltip:AddLine(L.TIP_SKILLUP:format(DiffText(r.diff)), 1, 1, 1)
-        if r.needsAH then GameTooltip:AddLine(L.TIP_NEEDS_AH, 1, 0.5, 0.3, true) end
-        for _, g in ipairs(r.reagents) do
+    -- the item made, skill-up chance and every material with where it comes from
+    local function Recipe(x)
+        if x.diff ~= nil then GameTooltip:AddLine(L.TIP_SKILLUP:format(DiffText(x.diff)), 1, 1, 1) end
+        if x.needsAH then GameTooltip:AddLine(L.TIP_NEEDS_AH, 1, 0.5, 0.3, true) end
+        for _, g in ipairs(x.reagents) do
             local col = (g.kind == "vendor" or g.kind == "ah") and { 0.6, 0.9, 1 } or (g.have >= g.qty and { 0.4, 1, 0.4 } or { 1, 0.6, 0.4 })
             GameTooltip:AddLine(SourceLine(g), col[1], col[2], col[3], true)
         end
-        if r.cost > 0 then
-            local n = r.vendorOnly and 5 or math.max(1, math.min(r.canNow, 20))
-            GameTooltip:AddLine(L.TIP_SHOP:format(n, Money(r.cost * n)), 0.8, 0.8, 0.8, true)
+        if (x.cost or 0) > 0 then
+            local n = x.vendorOnly and 5 or math.max(1, math.min(x.canNow or 1, 20))
+            GameTooltip:AddLine(L.TIP_SHOP:format(n, Money(x.cost * n)), 0.8, 0.8, 0.8, true)
         end
-        if (r.value or 0) > 0 then GameTooltip:AddLine(L.TIP_VALUE:format(Money(r.value)), 0.8, 0.8, 0.8, true) end
+        if (x.value or 0) > 0 then GameTooltip:AddLine(L.TIP_VALUE:format(Money(x.value)), 0.8, 0.8, 0.8, true) end
+    end
+    if r then
+        ItemTip(r.output, r.name)
+        Recipe(r)
         GameTooltip:AddLine(L.TIP_CLICK, 0.5, 0.8, 1)
     elseif t then
         ItemTip(t.output, t.name)
+        if t.r then Recipe(t.r); GameTooltip:AddLine(" ") end
         GameTooltip:AddLine(L.WHY_TITLE, 1, 0.82, 0)
         for _, w in ipairs(t.why or {}) do GameTooltip:AddLine("- " .. WhyText(w), 1, 1, 1, true) end
         GameTooltip:AddLine(L.TRAINER_REQ:format(t.req) .. (t.now and (" - " .. L.TRAINER_NOW) or ""), 1, 1, 1)
@@ -552,6 +563,7 @@ local function Stripe(row, n)
     if n % 2 == 0 then row.bg:SetColorTexture(1, 1, 1, 0.035) end
 end
 
+local Chips
 local function RecipeRow(row, r, y, n)
     Clear(row)
     row.recipe = r
@@ -569,9 +581,17 @@ local function RecipeRow(row, r, y, n)
     end
     if r.cost > 0 then right = right .. "  " .. Money(r.cost) end
     row.right:SetText(right)
-    -- the materials, one by one, under the name
+    Chips(row, r.reagents)
+    local on = ns.selected ~= nil and ns.selected == r.id
+    row.sel:SetShown(on); row.selBar:SetShown(on)
+    row:EnableMouse(true)
+    Place_(row, y, REC_H)
+end
+
+-- the materials, one by one, under the name
+function Chips(row, reagents)   -- (local, declared above RecipeRow)
     local x = 32
-    for k, g in ipairs(r.reagents) do
+    for k, g in ipairs(reagents) do
         local c = GetChip(row, k)
         c.g = g
         c.icon:SetTexture(ItemIcon(g.itemID))
@@ -586,10 +606,6 @@ local function RecipeRow(row, r, y, n)
         x = x + w + 10
         c:Show()
     end
-    local on = ns.selected ~= nil and ns.selected == r.id
-    row.sel:SetShown(on); row.selBar:SetShown(on)
-    row:EnableMouse(true)
-    Place_(row, y, REC_H)
 end
 
 local function TrainerRow(row, t, y, n)
@@ -601,11 +617,19 @@ local function TrainerRow(row, t, y, n)
     row.icon:Show()
     row.text:SetText((t.now and "|cff40ff40" or "|cff9d9d9d") .. t.name .. "|r")
     row.right:SetText(L.TRAINER_REQ:format(t.req) .. ((t.cost or 0) > 0 and ("  " .. Money(t.cost)) or ""))
+    -- its materials under the name (as a recipe to craft), then the reason
+    local top = 26
+    if t.r and t.r.reagents and #t.r.reagents > 0 then
+        Chips(row, t.r.reagents)
+        top = 46
+        row.sub:ClearAllPoints()
+        row.sub:SetPoint("TOPLEFT", 32, -top)
+    end
     -- why: the first reason on the row, all of them in the tooltip
     local w = t.why and t.why[1]
     row.sub:SetText(w and ("|cffd0d0d0" .. WhyText(w) .. "|r") or "")
     -- the whole reason, on as many lines as it takes
-    local h = math.max(REC_H, 26 + math.ceil(tonumber(row.sub:GetStringHeight()) or 12) + 6)
+    local h = math.max(REC_H, top + math.ceil(tonumber(row.sub:GetStringHeight()) or 12) + 6)
     row:EnableMouse(true)
     Place_(row, y, h)
     return h
@@ -634,9 +658,12 @@ function Refresh()
     if not (db and frame) then return end
     local pf = ProfFrame()
     local open = profOpen and ns:Context() ~= nil and (not pf or pf:IsShown())
-    if not (db.shown and (open or not db.autoShow)) then frame:Hide(); return end
+    local atTrainer = not open and TrainerMode()
+    if not (db.shown and (open or atTrainer or not db.autoShow)) then frame:Hide(); return end
 
-    local plan = open and ns:Plan(PlanOpts())
+    local plan
+    if open then plan = ns:Plan(PlanOpts())
+    elseif atTrainer then plan = ns:PlanTrainer(PlanOpts(), trainerProf) end
     local i, y = 0, 0
     if plan then
         prof:SetText(plan.name)
@@ -657,6 +684,27 @@ function Refresh()
         end
         if plan.maxed then
             empty:SetText(L.MAXED:format(plan.name, plan.skill, plan.max))
+        elseif plan.atTrainer then
+            -- at the trainer: what to learn now, then the next skill steps
+            local now, later, steps = {}, {}, {}
+            for _, t in ipairs(plan.trainerAll or {}) do
+                if t.now then now[#now + 1] = t
+                else
+                    if not later[t.req] then later[t.req] = {}; steps[#steps + 1] = t.req end
+                    table.insert(later[t.req], t)
+                end
+            end
+            table.sort(steps)
+            local function cut(list) return (db.cheapest and #list > 1) and { list[1] } or list end
+            section(L.SEC_TRAIN_NOW:format(plan.skill), cut(now), TrainerRow)
+            if #now == 0 then
+                i = i + 1; HeaderRow(GetRow(i), L.SEC_TRAIN_NOW:format(plan.skill), y); y = y - HEAD_H
+                i = i + 1; NoteRow(GetRow(i), L.TRAIN_NONE, y); y = y - ROW_H
+            end
+            for k = 1, math.min(#steps, 4) do
+                section(L.SEC_TRAIN_AT:format(steps[k]), cut(later[steps[k]]), TrainerRow)
+            end
+            empty:SetText("")
         else
             section(L.SEC_NOW, plan.now, RecipeRow)
             section(L.SEC_FARM, plan.farm, RecipeRow)
@@ -675,7 +723,7 @@ function Refresh()
         prof:SetText("")
         skillText:SetText("")
         bar:Hide(); bar.border:Hide()
-        empty:SetText(L.NO_PROFESSION)
+        empty:SetText(atTrainer and L.TRAIN_NO_SNAP:format(trainerProf) or L.NO_PROFESSION)
     end
     Footer(plan)
     empty:SetShown(empty:GetText() ~= "" and i == 0)
@@ -702,7 +750,7 @@ ns.RequestRefresh = RequestRefresh
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE",
     "TRADE_SKILL_DATA_SOURCE_CHANGED", "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "BAG_UPDATE_DELAYED",
-    "MERCHANT_SHOW", "MERCHANT_UPDATE", "TRAINER_SHOW", "TRAINER_UPDATE" }) do
+    "MERCHANT_SHOW", "MERCHANT_UPDATE", "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED" }) do
     pcall(events.RegisterEvent, events, e)
 end
 
@@ -737,8 +785,20 @@ events:SetScript("OnEvent", function(_, event, arg1)
         if event == "MERCHANT_SHOW" and n and n > 0 and db.debug then print(PREFIX .. L.LEARNED_VENDOR:format(n, npc or "?")) end
         RequestRefresh()
     elseif event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then
-        ns:LearnTrainer()
+        local p = ns:LearnTrainer()
+        if event == "TRAINER_SHOW" then
+            -- a trainer of one of your professions: what to learn there opens too
+            local fake = { professionName = p }
+            local _, max = ns.SkillOf(fake, fake)
+            trainerOpen = p ~= nil and (ns:Snap(p) ~= nil or max > 0)
+            trainerProf = trainerOpen and p or nil
+            if trainerOpen and db.autoShow then db.shown = true end
+        end
         RequestRefresh()
+    elseif event == "TRAINER_CLOSED" then
+        local was = TrainerMode()
+        trainerOpen, trainerProf = false, nil
+        if was and db.autoShow then frame:Hide() else RequestRefresh() end
     elseif event == "TRADE_SKILL_SHOW" then
         profOpen = true
         if db.autoShow then db.shown = true end

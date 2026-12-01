@@ -80,6 +80,7 @@ function ns:LearnTrainer()
     if not db then return end
     local n = Call(GetNumTrainerServices) or 0
     local npc, zone = (UnitName and UnitName("npc")) or "?", ZoneName()
+    local count, best, top = {}, nil, 0       -- the profession this trainer teaches (most of its recipes)
     for i = 1, n do
         local name, status = Call(GetTrainerServiceInfo, i)
         if name and status ~= "header" then
@@ -88,9 +89,12 @@ function ns:LearnTrainer()
                 local cost = Call(GetTrainerServiceCost, i)
                 db.trainers[skillName] = db.trainers[skillName] or {}
                 db.trainers[skillName][name] = { req = req, cost = cost or 0, status = status, npc = npc, zone = zone }
+                count[skillName] = (count[skillName] or 0) + 1
+                if count[skillName] > top then best, top = skillName, count[skillName] end
             end
         end
     end
+    return best
 end
 
 function ns:TrainerRecipes(professionName)
@@ -107,6 +111,7 @@ local function CharKey()
     local realm = GetRealmName and GetRealmName() or ""
     return name .. "-" .. realm
 end
+ns.CharKey = CharKey
 
 function ns:LearnCrafts(profName, outputs)
     local db = ns.db

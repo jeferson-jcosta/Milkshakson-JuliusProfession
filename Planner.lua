@@ -120,24 +120,84 @@ local function Wanted(d, canSkillUp, opts)
         and (d == ORANGE or (d == YELLOW and opts.yellow) or (d == GREEN and opts.green))
 end
 
--- Returns a plan:{ name, skill, max, now = {...}, farm = {...}, trainer = {...},
--- learned = {name=diff or true} }. opts.cheapest: only the cheapest of each list.
-function ns:Plan(opts)
+-- What the planner needs from the open profession, kept per character and
+-- profession (db.snaps), so the trainer can be planned with the profession
+-- window closed (the game only answers while it is open).
+local function Snapshot()
     local base, child = ns:Context()
     if not base then return nil end
+    local s = { name = base.professionName or child.professionName or "?", list = {} }
+    s.skill, s.max = ns.SkillOf(base, child)
+    for _, id in ipairs(Call(C_TradeSkillUI.GetAllRecipeIDs) or {}) do
+        local info = Call(C_TradeSkillUI.GetRecipeInfo, id)
+        if info and info.name and InLine(id, base, child) then
+            local reagents, output = Reagents(id)
+            s.list[#s.list + 1] = { id = id, name = info.name, learned = info.learned and true or false,
+                diff = info.relativeDifficulty, canSkillUp = info.canSkillUp, icon = info.icon,
+                ups = info.numSkillUps, reagents = reagents or false, output = output,
+                skip = (info.isRecraft or info.isSalvageRecipe or info.isGatheringRecipe or info.isDummyRecipe) and true or nil }
+        end
+    end
+    return s
+end
+
+local function Snaps()
+    local db = ns.db
+    if not db then return {} end
+    db.snaps = db.snaps or {}
+    local key = ns.CharKey()
+    db.snaps[key] = db.snaps[key] or {}
+    return db.snaps[key]
+end
+
+-- the kept snapshot of a profession (nil: never opened on this character)
+function ns:Snap(profName)
+    return profName and Snaps()[profName]
+end
+
+-- At the trainer: the plan from the kept snapshot, with today's skill (from
+-- the spellbook's profession list when it answers). nil: never opened here.
+function ns:PlanTrainer(opts, profName)
+    local s = ns:Snap(profName)
+    if not s then return nil end
+    local fake = { professionName = profName }
+    local skill, max = ns.SkillOf(fake, fake)
+    local view = setmetatable({}, { __index = s })
+    if max > 0 then view.skill, view.max = skill, max end
+    local plan = ns:Plan(opts, view)
+    if plan then plan.atTrainer = true end
+    return plan
+end
+
+-- materials list copied: a plan writes into it (have, kind...), the snapshot stays clean
+local function Copy(list)
+    if not list then return nil end
+    local t = {}
+    for k, g in ipairs(list) do t[k] = { itemID = g.itemID, qty = g.qty } end
+    return t
+end
+
+-- Returns a plan:{ name, skill, max, now = {...}, farm = {...}, trainer = {...},
+-- learned = {name=diff or true} }. opts.cheapest: only the cheapest of each list.
+-- snap: plan from a kept snapshot (at the trainer) instead of the open window.
+function ns:Plan(opts, snap)
+    local s = snap
+    if not s then
+        s = Snapshot()
+        if not s then return nil end
+        Snaps()[s.name] = s
+    end
     local plan = {
-        name = base.professionName or child.professionName or "?",
+        name = s.name,
         now = {}, farm = {}, learned = {}, hiddenAH = {}, trainer = {},
     }
-    plan.skill, plan.max = ns.SkillOf(base, child)
+    plan.skill, plan.max = s.skill or 0, s.max or 0
     -- at the top: nothing more to spend on this one
     if plan.max > 0 and plan.skill >= plan.max then
         plan.maxed = true
         plan.trainerKnown = ns:TrainerRecipes(plan.name) ~= nil
         return plan
     end
-    local ids = Call(C_TradeSkillUI.GetAllRecipeIDs) or {}
-
     -- pass 1: learned recipes and what they make; recipes not learned yet
     -- (the game may list them with their colour) for the trainer list
     local recipes, makes, unlearned, learnedDiff = {}, {}, {}, {}
@@ -146,30 +206,25 @@ function ns:Plan(opts)
     -- (seen: a trainer recipe listed orange that was green once learned)
     local db = ns.db or {}
     db.trainSeen = db.trainSeen or {}
-    for _, id in ipairs(ids) do
-        local info = Call(C_TradeSkillUI.GetRecipeInfo, id)
-        if info and info.learned == false and info.name and InLine(id, base, child) then
-            local _, output = Reagents(id)
-            unlearned[info.name] = { id = id, icon = info.icon, diff = info.relativeDifficulty,
-                canSkillUp = info.canSkillUp, output = output }
-        end
-        if info and info.learned and InLine(id, base, child)
-            and not (info.isRecraft or info.isSalvageRecipe or info.isGatheringRecipe or info.isDummyRecipe) then
-            local grey = info.relativeDifficulty == TRIVIAL or info.canSkillUp == false
-            plan.learned[info.name or ""] = grey and "grey" or true
-            learnedDiff[info.name or ""] = grey and TRIVIAL or info.relativeDifficulty
-            local seen = info.name and db.trainSeen[info.name]
-            if seen then
-                local d = learnedDiff[info.name]
+    for _, e in ipairs(s.list) do
+        if not e.learned then
+            unlearned[e.name] = { id = e.id, icon = e.icon, diff = e.diff, canSkillUp = e.canSkillUp,
+                output = e.output, reagents = e.reagents }
+        elseif not e.skip then
+            local grey = e.diff == TRIVIAL or e.canSkillUp == false
+            plan.learned[e.name] = grey and "grey" or true
+            learnedDiff[e.name] = grey and TRIVIAL or e.diff
+            local seen = db.trainSeen[e.name]
+            if seen and not snap then
+                local d = learnedDiff[e.name]
                 if seen.skill == plan.skill and type(d) == "number" and d > seen.diff then db.unlearnedColour = false end
-                db.trainSeen[info.name] = nil
+                db.trainSeen[e.name] = nil
             end
-            local reagents, output = Reagents(id)
-            if reagents then
-                local r = { id = id, name = info.name, icon = info.icon, diff = info.relativeDifficulty,
-                    canSkillUp = info.canSkillUp, skillUps = info.numSkillUps or 1, reagents = reagents, output = output }
+            if e.reagents then
+                local r = { id = e.id, name = e.name, icon = e.icon, diff = e.diff, canSkillUp = e.canSkillUp,
+                    skillUps = e.ups or 1, reagents = Copy(e.reagents), output = e.output }
                 recipes[#recipes + 1] = r
-                if output and not makes[output] then makes[output] = r end
+                if r.output and not makes[r.output] then makes[r.output] = r end
             end
         end
     end
@@ -300,7 +355,7 @@ function ns:Plan(opts)
                     now = e.req <= plan.skill, diff = diff, icon = u and u.icon, output = u and u.output,
                     recipeID = u and u.id }
                 -- its materials, judged as the known recipes (vendor, bags, AH...)
-                local reagents = u and u.id and Reagents(u.id)
+                local reagents = u and Copy(u.reagents or nil)
                 local ok = true
                 if reagents then
                     tr.r = { name = name, reagents = reagents, diff = diff, train = true }
@@ -340,6 +395,7 @@ function ns:Plan(opts)
         end)
     end
     plan.trainerKnown = t ~= nil
+    plan.trainerAll = plan.trainer          -- every one (the trainer view groups them by skill)
 
     -- Julius mode: only the cheapest way up. Gathering is shown only when
     -- nothing can be made now or it gives a better colour.

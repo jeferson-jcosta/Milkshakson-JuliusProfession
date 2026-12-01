@@ -1,6 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **Opens at the trainer too**: talking to the trainer of one of your professions opens Julius beside it with what to learn now (at your skill) and, below, the next skill steps (the next 4 skill levels where the trainer has something worth it). It plans from your recipes as seen the last time you opened that profession (kept per character).
+- **Recipes to learn look like recipes to craft**: their materials under the name (icon + have/need) and the same tooltip (item stats, skill-up chance, each material and where it comes from, cost), then why to learn it.
 - **Always in front** while open: other addons' windows (e.g. a quest tracker) no longer cover it; menus and tooltips still show above it.
 - **A suggested recipe to learn is what you craft next**: it is suggested only if, once learned, it would be the one shown to craft (better colour, or same colour and cheaper; one you would have to gather for only beats what you can make now with a better colour). The colour of a recipe not learned yet is checked against the ones you know: one needing no more skill than a recipe already green for you is green too. And if the game listed a recipe orange that turns out easier once learned, its colours for unlearned recipes are no longer trusted.
 - **The reason to learn is shown whole** under the recipe (wraps onto more lines, no "...").
