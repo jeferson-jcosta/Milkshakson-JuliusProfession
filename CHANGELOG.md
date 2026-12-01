@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **Always in front** while open: other addons' windows (e.g. a quest tracker) no longer cover it; menus and tooltips still show above it.
 - **A suggested recipe to learn is what you craft next**: it is suggested only if, once learned, it would be the one shown to craft (better colour, or same colour and cheaper; one you would have to gather for only beats what you can make now with a better colour). The colour of a recipe not learned yet is checked against the ones you know: one needing no more skill than a recipe already green for you is green too. And if the game listed a recipe orange that turns out easier once learned, its colours for unlearned recipes are no longer trusted.
 - **The reason to learn is shown whole** under the recipe (wraps onto more lines, no "...").
 - **Click a material you can craft** (e.g. Bolt of Silk Cloth under a recipe) to open its recipe in the profession window.

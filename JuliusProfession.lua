@@ -88,7 +88,10 @@ end
 local function Build()
     frame = CreateFrame("Frame", "JuliusProfessionFrame", UIParent, "BackdropTemplate")
     frame:SetSize(W, H)
-    frame:SetFrameStrata("MEDIUM")
+    -- always in front while open (other addons' trackers sit on HIGH);
+    -- menus and tooltips stay above it (FULLSCREEN_DIALOG / TOOLTIP)
+    frame:SetFrameStrata("DIALOG")
+    frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     if frame.SetBackdrop then
         frame:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -680,6 +683,7 @@ function Refresh()
     for j = i + 1, #rows do rows[j]:Hide(); rows[j].recipe, rows[j].train = nil, nil end
     content:SetHeight(math.max(-y, 1))
     Place()
+    if not frame:IsShown() then frame:Raise() end
     frame:Show()
 end
 ns.Refresh = Refresh
