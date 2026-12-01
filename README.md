@@ -36,6 +36,8 @@ So the more vendors and trainers you visit, the better the guide gets.
 
 ## Options
 
+Optional: **SkillUp Forever** — when installed, its skill bands (yellow / green / grey) are shown and used for the colour of recipes to learn.
+
 Options > AddOns > **Milkshakson > Julius Profession**: show with the profession window, attach to it, only the cheapest (Julius mode), include yellow/green recipes, count the bank, show trainer recipes, language.
 
 ## License

@@ -120,6 +120,33 @@ local function Wanted(d, canSkillUp, opts)
         and (d == ORANGE or (d == YELLOW and opts.yellow) or (d == GREEN and opts.green))
 end
 
+-- Skill bands of a recipe: the skill where it turns yellow, green and grey.
+-- All of them from the optional SkillUp Forever addon (its own data table)
+-- when it is installed; otherwise only the grey point the game gives
+-- (maxTrivialLevel). nil: nothing known.
+function ns.Bands(recipeID, grey)
+    local A = rawget(_G, "SkillUpForever")
+    local api = type(A) == "table" and type(A.API) == "table" and A.API
+    if recipeID and api and type(api.RecipeSkill) == "function" then
+        local ok, t = pcall(api.RecipeSkill, recipeID)
+        if ok and type(t) == "table" and tonumber(t.grey) and tonumber(t.yellow) and tonumber(t.green) then
+            return { orange = tonumber(t.orange), yellow = tonumber(t.yellow), green = tonumber(t.green),
+                grey = tonumber(t.grey), full = true }
+        end
+    end
+    if tonumber(grey) and grey > 0 then return { grey = grey } end
+end
+
+-- the colour a recipe has at a skill, from its bands (nil: not enough known)
+local function BandDiff(b, skill)
+    if not b then return nil end
+    if b.grey and skill >= b.grey then return TRIVIAL end
+    if not b.full then return nil end
+    if skill >= b.green then return GREEN end
+    if skill >= b.yellow then return YELLOW end
+    return ORANGE
+end
+
 -- What the planner needs from the open profession, kept per character and
 -- profession (db.snaps), so the trainer can be planned with the profession
 -- window closed (the game only answers while it is open).
@@ -145,6 +172,7 @@ local function Snapshot()
             local reagents, output = Reagents(id)
             s.list[#s.list + 1] = { id = id, name = info.name, learned = info.learned and true or false,
                 diff = info.relativeDifficulty, canSkillUp = info.canSkillUp, icon = info.icon,
+                grey = (tonumber(info.maxTrivialLevel) or 0) > 0 and info.maxTrivialLevel or nil,
                 ups = info.numSkillUps, reagents = reagents or false, output = output,
                 skip = (info.isRecraft or info.isSalvageRecipe or info.isGatheringRecipe or info.isDummyRecipe) and true or nil }
         end
@@ -220,7 +248,7 @@ function ns:Plan(opts, snap)
     for _, e in ipairs(s.list) do
         if not e.learned then
             unlearned[e.name] = { id = e.id, icon = e.icon, diff = e.diff, canSkillUp = e.canSkillUp,
-                output = e.output, reagents = e.reagents }
+                output = e.output, reagents = e.reagents, grey = e.grey }
         elseif not e.skip then
             local grey = e.diff == TRIVIAL or e.canSkillUp == false
             plan.learned[e.name] = grey and "grey" or true
@@ -233,7 +261,8 @@ function ns:Plan(opts, snap)
             end
             if e.reagents then
                 local r = { id = e.id, name = e.name, icon = e.icon, diff = e.diff, canSkillUp = e.canSkillUp,
-                    skillUps = e.ups or 1, reagents = Copy(e.reagents), output = e.output }
+                    skillUps = e.ups or 1, reagents = Copy(e.reagents), output = e.output,
+                    bands = ns.Bands(e.id, e.grey) }
                 recipes[#recipes + 1] = r
                 if r.output and not makes[r.output] then makes[r.output] = r end
             end
@@ -354,22 +383,28 @@ function ns:Plan(opts, snap)
         for name, e in pairs(t) do
             local u = unlearned[name]
             local diff, like = u and trust and u.diff or nil, nil
-            if e.req then
+            -- its bands, when known, say the colour it will have once learned
+            -- (now, or at the skill you can learn it)
+            local bands = u and ns.Bands(u.id, u.grey)
+            local bd = bands and BandDiff(bands, math.max(plan.skill, e.req or 0))
+            if bd ~= nil then
+                diff = bd
+            elseif e.req then
                 local fd, from = Floor(e.req)
                 if fd and (diff == nil or fd > diff) then diff, like = fd, { fd, from } end
             end
             local gives
-            if diff ~= nil then gives = Wanted(diff, u and u.canSkillUp, opts)
+            if diff ~= nil then gives = Wanted(diff, bd == nil and u and u.canSkillUp or nil, opts)
             else gives = e.req ~= nil and e.req > greyReq end
             if gives and not plan.learned[name] and e.status ~= "used" and e.req and e.req <= plan.max then
                 local tr = { name = name, req = e.req, cost = e.cost or 0, npc = e.npc, zone = e.zone,
                     now = e.req <= plan.skill, diff = diff, icon = u and u.icon, output = u and u.output,
-                    recipeID = u and u.id }
+                    recipeID = u and u.id, bands = bands, banded = bd ~= nil }
                 -- its materials, judged as the known recipes (vendor, bags, AH...)
                 local reagents = u and Copy(u.reagents or nil)
                 local ok = true
                 if reagents then
-                    tr.r = { name = name, reagents = reagents, diff = diff, train = true }
+                    tr.r = { name = name, reagents = reagents, diff = diff, train = true, bands = bands }
                     ok = Source(tr.r)
                 end
                 -- worth learning? (learnable later: shown as what comes next)

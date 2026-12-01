@@ -300,6 +300,17 @@ local function DiffText(d)
     return L.DIFF_GREEN
 end
 
+-- Up to which skill a recipe still gives points: "yellow 180 · green 195 · grey 210"
+-- (all from SkillUp Forever when installed; the grey point alone from the game).
+local function BandsText(b)
+    if not b or not b.grey then return nil end
+    if b.full then
+        return L.BANDS:format("|cffffff00" .. b.yellow .. "|r", "|cff40c040" .. b.green .. "|r", "|cff9d9d9d" .. b.grey .. "|r")
+    end
+    return L.BANDS_GREY:format("|cff9d9d9d" .. b.grey .. "|r")
+end
+ns.BandsText = BandsText
+
 local function SourceLine(g)
     local name = ns.ItemName(g.itemID) or ("#" .. g.itemID)
     local parts = { ("%dx %s"):format(g.qty, name),
@@ -353,6 +364,8 @@ local function Row_OnEnter(self)
     -- the item made, skill-up chance and every material with where it comes from
     local function Recipe(x)
         if x.diff ~= nil then GameTooltip:AddLine(L.TIP_SKILLUP:format(DiffText(x.diff)), 1, 1, 1) end
+        local bt = BandsText(x.bands)
+        if bt then GameTooltip:AddLine(bt, 0.85, 0.85, 0.85, true) end
         if x.needsAH then GameTooltip:AddLine(L.TIP_NEEDS_AH, 1, 0.5, 0.3, true) end
         for _, g in ipairs(x.reagents) do
             local col = (g.kind == "vendor" or g.kind == "ah") and { 0.6, 0.9, 1 } or (g.have >= g.qty and { 0.4, 1, 0.4 } or { 1, 0.6, 0.4 })
@@ -631,8 +644,13 @@ local function TrainerRow(row, t, y, n)
         row.sub:SetPoint("TOPLEFT", 32, -top)
     end
     -- why: the first reason on the row, all of them in the tooltip
+    -- up to which skill it gives points, then why: the first reason, all in the tooltip
     local w = t.why and t.why[1]
-    row.sub:SetText(w and ("|cffd0d0d0" .. WhyText(w) .. "|r") or "")
+    local lines = {}
+    local bt = BandsText(t.bands)
+    if bt then lines[#lines + 1] = "|cffd0d0d0" .. bt .. "|r" end
+    if w then lines[#lines + 1] = "|cffd0d0d0" .. WhyText(w) .. "|r" end
+    row.sub:SetText(table.concat(lines, "\n"))
     -- the whole reason, on as many lines as it takes
     local h = math.max(REC_H, top + math.ceil(tonumber(row.sub:GetStringHeight()) or 12) + 6)
     row:EnableMouse(true)
