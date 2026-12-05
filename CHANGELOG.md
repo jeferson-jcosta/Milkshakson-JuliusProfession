@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Used in (item tooltips):** hover an item (your fish, for example) and the tooltip lists the recipes that use it, yours first (coloured by the skill they still give), then your other characters'. From the professions you opened once on each character. Options > Item tooltips (on).
+
 ## 0.3.0
 
 - **Favorite recipes:** mark a recipe with the game's own star in the profession window (your bags, for example). When your bags get every material for it, Julius tells you in chat (or in Milkshakson-Phone) and with a "Ready to craft" card on screen, also with the profession window closed; once, until you can't make it again. Options > Favorite recipes (on), with a test button.

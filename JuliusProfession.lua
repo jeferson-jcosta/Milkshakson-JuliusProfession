@@ -12,7 +12,7 @@ local COLOR = { [0] = "ff8040", [1] = "ffff00", [2] = "40c040" }
 
 local defaults = { shown = true, autoShow = true, attach = true, yellow = true, green = false,
     bank = true, trainer = true, cheapest = true, rich = false, point = nil, locale = nil,
-    favAlert = true, favScreen = true }
+    favAlert = true, favScreen = true, tooltipUses = true }
 
 local db
 local function PlanOpts()

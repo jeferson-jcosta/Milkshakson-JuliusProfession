@@ -32,6 +32,9 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_FAV_SCREEN, nil, function() return db.favScreen end, function(v) db.favScreen = v end)
     UI:Buttons(p, { { L.CFG_FAV_TEST, function() if ns.Fav then ns.Fav:Test() end end } })
 
+    UI:Section(p, L.CFG_USES)
+    UI:Check(p, L.CFG_USES_ON, L.CFG_USES_TIP, function() return db.tooltipUses end, function(v) db.tooltipUses = v end)
+
     UI:Section(p, L.CFG_HOW)
     UI:Note(p, L.CFG_HOW_NOTE)
 

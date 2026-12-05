@@ -226,6 +226,7 @@ function ns:Plan(opts, snap)
         s = Snapshot()
         if not s then return nil end
         Snaps()[s.name] = s
+        if ns.Uses then ns.Uses:Dirty() end -- item tooltips ("used in") read the snapshots
     end
     local plan = {
         name = s.name,
