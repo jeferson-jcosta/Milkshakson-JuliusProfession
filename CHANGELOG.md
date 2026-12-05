@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Favorite recipes:** mark a recipe with the game's own star in the profession window (your bags, for example). When your bags get every material for it, Julius tells you in chat (or in Milkshakson-Phone) and with a "Ready to craft" card on screen, also with the profession window closed; once, until you can't make it again. Options > Favorite recipes (on), with a test button.
+
 - **Windows fit your monitor:** on a smaller screen (or a bigger UI scale) a window bigger than the screen gets smaller / scaled down to fit and stays inside the screen; again when the resolution or UI scale changes (shared MilkshaksonUI v14).
 
 - **What's new window redesigned:** header in the addon's theme color with its icon, a card per version, headings, quotes and bullets (shared MilkshaksonUI v13). README with emoji headings.

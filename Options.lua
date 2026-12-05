@@ -27,6 +27,11 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_BANK, nil, function() return db.bank end, function(v) db.bank = v; R() end)
     UI:Check(p, L.CFG_TRAINER, nil, function() return db.trainer end, function(v) db.trainer = v; R() end)
 
+    UI:Section(p, L.CFG_FAV)
+    UI:Check(p, L.CFG_FAV_ON, L.CFG_FAV_TIP, function() return db.favAlert end, function(v) db.favAlert = v end)
+    UI:Check(p, L.CFG_FAV_SCREEN, nil, function() return db.favScreen end, function(v) db.favScreen = v end)
+    UI:Buttons(p, { { L.CFG_FAV_TEST, function() if ns.Fav then ns.Fav:Test() end end } })
+
     UI:Section(p, L.CFG_HOW)
     UI:Note(p, L.CFG_HOW_NOTE)
 

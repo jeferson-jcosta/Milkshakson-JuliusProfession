@@ -22,5 +22,6 @@ Theme.lua
 Learn.lua
 Planner.lua
 JuliusProfession.lua
+Favorites.lua
 Options.lua
 Notes.lua

@@ -174,6 +174,7 @@ local function Snapshot()
                 diff = info.relativeDifficulty, canSkillUp = info.canSkillUp, icon = info.icon,
                 grey = (tonumber(info.maxTrivialLevel) or 0) > 0 and info.maxTrivialLevel or nil,
                 ups = info.numSkillUps, reagents = reagents or false, output = output,
+                fav = info.favorite and true or nil,           -- the game's star (Favorites.lua)
                 skip = (info.isRecraft or info.isSalvageRecipe or info.isGatheringRecipe or info.isDummyRecipe) and true or nil }
         end
     end

@@ -11,7 +11,8 @@ local FOOT = 46                                    -- footer: "4 jobs" + "only m
 local COLOR = { [0] = "ff8040", [1] = "ffff00", [2] = "40c040" }
 
 local defaults = { shown = true, autoShow = true, attach = true, yellow = true, green = false,
-    bank = true, trainer = true, cheapest = true, rich = false, point = nil, locale = nil }
+    bank = true, trainer = true, cheapest = true, rich = false, point = nil, locale = nil,
+    favAlert = true, favScreen = true }
 
 local db
 local function PlanOpts()
