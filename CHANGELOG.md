@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.3.0
 
 - **Favorite recipes:** mark a recipe with the game's own star in the profession window (your bags, for example). When your bags get every material for it, Julius tells you in chat (or in Milkshakson-Phone) and with a "Ready to craft" card on screen, also with the profession window closed; once, until you can't make it again. Options > Favorite recipes (on), with a test button.
 

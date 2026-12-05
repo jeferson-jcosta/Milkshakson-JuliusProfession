@@ -10,6 +10,17 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.3.0",
+      en = {
+        "**Favorite recipes:** mark a recipe with the game's own star (your bags, for example). When your bags have every material, Julius tells you in chat and with a \"Ready to craft\" card on screen, even with the profession window closed.",
+        "**Windows fit your monitor:** on a smaller screen the window shrinks to fit and stays on screen.",
+        "**What's new** window redesigned.",
+      },
+      pt = {
+        "**Receitas favoritas:** marque uma receita com a estrela do próprio jogo (suas bolsas, por exemplo). Quando as bolsas tiverem todo o material, o Julius avisa no chat e com um card \"Pronto para fazer\" na tela, mesmo com a janela da profissão fechada.",
+        "**Janelas cabem no monitor:** numa tela menor a janela diminui para caber e fica dentro da tela.",
+        "Janela de **novidades** redesenhada.",
+      } },
     { v = "0.2.0",
       en = {
         "**Julius mode:** only the cheapest way up - one recipe to craft, one to learn. No Auction House (unless \"Julius with 4 jobs\").",
