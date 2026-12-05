@@ -107,6 +107,7 @@ local function Build()
     end
     ns.Theme:Skin(frame, "window", 150, 0.9)
     frame:SetMovable(true)
+    if MilkshaksonUI and MilkshaksonUI.Fit then MilkshaksonUI:Fit(frame) end
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", function(self) if not db.attach then self:StartMoving() end end)
