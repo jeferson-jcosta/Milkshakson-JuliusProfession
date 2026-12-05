@@ -10,6 +10,13 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.4.0",
+      en = {
+        "**Used in (item tooltips):** hover any item, your fish for example, and the tooltip lists the recipes that use it: yours first, coloured by the skill they still give, then your other characters'. From the professions you opened once on each character. Options > Item tooltips (on).",
+      },
+      pt = {
+        "**Usado em (tooltip dos itens):** passe o mouse em qualquer item, seus peixes por exemplo, e o tooltip lista as receitas que usam ele: as suas primeiro, coloridas pela skill que ainda dão, depois as dos seus outros personagens. Das profissões que você abriu uma vez em cada personagem. Opções > Tooltips de itens (ligado).",
+      } },
     { v = "0.3.0",
       en = {
         "**Favorite recipes:** mark a recipe with the game's own star (your bags, for example). When your bags have every material, Julius tells you in chat and with a \"Ready to craft\" card on screen, even with the profession window closed.",

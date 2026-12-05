@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.4.0
 - **Used in (item tooltips):** hover an item (your fish, for example) and the tooltip lists the recipes that use it, yours first (coloured by the skill they still give), then your other characters'. From the professions you opened once on each character. Options > Item tooltips (on).
 
 ## 0.3.0
