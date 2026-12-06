@@ -45,3 +45,15 @@ Options > AddOns > **Milkshakson > Julius Profession**: show with the profession
 ## 📄 License
 
 MIT
+
+## 🌐 Translation packs
+
+English and Portuguese come with the addon (Options > Language; Auto follows your game client). Another language can come from a separate addon, without changing this one: it fills
+
+```lua
+MilkshaksonLocalePacks = MilkshaksonLocalePacks or {}
+MilkshaksonLocalePacks["Milkshakson-JuliusProfession"] = MilkshaksonLocalePacks["Milkshakson-JuliusProfession"] or {}
+MilkshaksonLocalePacks["Milkshakson-JuliusProfession"].deDE = { _name = "Deutsch", --[[ keys of Locales/enUS.lua ]] }
+```
+
+Missing keys stay in English. Named `Milkshakson-Translations`, it loads before the addon. Names of the game's things (zones, dungeons, items) always come from the game, in your client's language.

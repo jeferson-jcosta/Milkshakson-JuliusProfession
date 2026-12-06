@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Translation packs:** a separate addon (for example "Milkshakson-Translations") can add a new language without changing this one; the language picker in the options lists it (shared MilkshaksonUI v15, see README).
+
 ## 0.4.0
 - **Used in (item tooltips):** hover an item (your fish, for example) and the tooltip lists the recipes that use it, yours first (coloured by the skill they still give), then your other characters'. From the professions you opened once on each character. Options > Item tooltips (on).
 
