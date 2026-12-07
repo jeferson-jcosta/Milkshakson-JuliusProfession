@@ -92,9 +92,16 @@ local function ItemID(tt, data)
     return tonumber(id)
 end
 
+-- Only lines are added. Never tt:Show() here: this runs inside the game's own
+-- tooltip code (a bag slot's OnEnter); calling Show from it tainted the bag
+-- button, and the next click on a bag item was blocked ("Milkshakson-
+-- JuliusProfession tried to call a protected function", 0.4.0). The game
+-- sizes and shows the tooltip itself after the post-calls.
 function U.OnTooltip(tt, data)
     local db = ns.db
     if not db or db.tooltipUses == false or not tt or not tt.AddLine then return end
+    if tt.IsForbidden and tt:IsForbidden() then return end
+    if InCombatLockdown and InCombatLockdown() then return end -- nothing of ours near protected code in combat
     local ok, lines = pcall(U.Lines, U, ItemID(tt, data))
     if not ok or not lines then return end
     tt:AddLine(" ")
@@ -103,7 +110,6 @@ function U.OnTooltip(tt, data)
         if l[2] and tt.AddDoubleLine then tt:AddDoubleLine(l[1], l[2], 1, 1, 1, 0.7, 0.7, 0.7)
         else tt:AddLine(l[1]) end
     end
-    if tt.Show then tt:Show() end
 end
 
 -- the game's tooltip processor (modern client); the old script as fallback

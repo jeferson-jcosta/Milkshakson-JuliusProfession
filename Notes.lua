@@ -10,6 +10,15 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.4.1",
+      en = {
+        "**Translation packs:** a separate addon can add a new language; the language picker lists it.",
+        "**\"Milkshakson-JuliusProfession tried to call a protected function\"** when you right-clicked an item in your bags (opening a box, learning a recipe from a bag). The \"Used in\" tooltip lines no longer make the game treat your bag buttons as touched by an addon; nothing is added to tooltips in combat.",
+      },
+      pt = {
+        "Correção: **\"Milkshakson-JuliusProfession tentou executar uma ação bloqueada\"** ao clicar com o botão direito num item da bolsa (abrir uma caixa, aprender uma receita da bolsa). As linhas \"Usado em\" do tooltip não fazem mais o jogo tratar os botões da bolsa como mexidos por um addon; em combate nada é adicionado ao tooltip.",
+        "**Pacotes de tradução:** um addon separado pode adicionar um idioma novo; o seletor de idioma mostra ele.",
+      } },
     { v = "0.4.0",
       en = {
         "**Used in (item tooltips):** hover any item, your fish for example, and the tooltip lists the recipes that use it: yours first, coloured by the skill they still give, then your other characters'. From the professions you opened once on each character. Options > Item tooltips (on).",
