@@ -1,7 +1,8 @@
 -- "Used in": hovering an item shows the recipes that take it as a material,
 -- from the recipe lists Julius keeps of each profession you opened (db.snaps,
 -- per character; the game only gives recipes while a profession is open).
--- Your own recipes first (coloured by how much skill they still give), then
+-- Your own recipes first (learned ones green with a check, the quantity coloured
+-- by how much skill they still give), then
 -- your other characters'. Option db.tooltipUses (on).
 local _, ns = ...
 local U = {}
@@ -9,6 +10,8 @@ ns.Uses = U
 
 local MAX_LINES = 6
 local COL = { [0] = "ff8040", [1] = "ffff00", [2] = "40c040", [3] = "808080" }
+local LEARNED = "40ff40"
+local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t "
 local issecret = function(v) local f = issecretvalue return f ~= nil and f(v) or false end
 
 local index, dirty = nil, true
@@ -73,10 +76,13 @@ function U:Lines(itemID)
             break
         end
         local head = r.prof .. (r.char ~= me and (" (" .. Short(r.char) .. ")") or "")
-        local col = (r.char == me and r.learned) and (COL[tonumber(r.diff)] or "ffffff") or "9d9d9d"
-        local name = "|cff" .. col .. r.name .. "|r"
+        -- learned by this character: green with a check; the skill colour goes to the quantity
+        local mine = r.char == me and r.learned
+        local name = mine and (CHECK .. "|cff" .. LEARNED .. r.name .. "|r") or ("|cff9d9d9d" .. r.name .. "|r")
         if r.char == me and not r.learned then name = name .. " |cff9d9d9d" .. L.USES_UNLEARNED .. "|r" end
-        lines[#lines + 1] = { (head ~= lastHead and ("|cffffd100" .. head .. ":|r ") or "   ") .. name, "x" .. r.qty }
+        local qty = "x" .. r.qty
+        if mine and COL[tonumber(r.diff)] then qty = "|cff" .. COL[tonumber(r.diff)] .. qty .. "|r" end
+        lines[#lines + 1] = { (head ~= lastHead and ("|cffffd100" .. head .. ":|r ") or "   ") .. name, qty }
         lastHead = head
     end
     return lines
