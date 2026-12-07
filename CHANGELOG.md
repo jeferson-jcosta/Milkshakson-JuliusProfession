@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **Used in:** a profession opened with the game in two languages (Tailoring / Alfaiataria) no longer lists its recipes twice; the old copy is dropped the next time you open the profession.
 - **Used in:** the recipes your character already learned are shown in green with a check; the quantity on the right keeps the skill colour (orange, yellow, green, grey).
 
 ## 0.4.1

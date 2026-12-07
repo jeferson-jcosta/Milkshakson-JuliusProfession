@@ -225,7 +225,19 @@ function ns:Plan(opts, snap)
     if not s then
         s = Snapshot()
         if not s then return nil end
-        Snaps()[s.name] = s
+        local all = Snaps()
+        -- the same profession kept under its name in another game language
+        -- (Tailoring / Alfaiataria): same recipe ids -> drop the old one
+        local first = s.list[1] and s.list[1].id
+        for name, o in pairs(all) do
+            if name ~= s.name and first and type(o) == "table" then
+                for _, e in ipairs(o.list or {}) do
+                    if e.id == first then all[name] = nil; break end
+                end
+            end
+        end
+        s.t = time and time() or nil
+        all[s.name] = s
         if ns.Uses then ns.Uses:Dirty() end -- item tooltips ("used in") read the snapshots
     end
     local plan = {

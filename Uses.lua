@@ -23,9 +23,26 @@ function U:Index()
     index, dirty = {}, false
     local db = ns.db
     for char, profs in pairs(db and type(db.snaps) == "table" and db.snaps or {}) do
+        -- a profession may be kept twice, under its name in two game languages:
+        -- newest (or higher skill) first, a recipe id only once per character
+        local order = {}
         for prof, s in pairs(type(profs) == "table" and profs or {}) do
-            for _, e in ipairs(type(s) == "table" and s.list or {}) do
-                if type(e.reagents) == "table" and not e.skip then
+            if type(s) == "table" then order[#order + 1] = { prof = prof, s = s } end
+        end
+        table.sort(order, function(a, b)
+            local at, bt = tonumber(a.s.t) or 0, tonumber(b.s.t) or 0
+            if at ~= bt then return at > bt end
+            local ak, bk = tonumber(a.s.skill) or 0, tonumber(b.s.skill) or 0
+            if ak ~= bk then return ak > bk end
+            return tostring(a.prof) < tostring(b.prof)
+        end)
+        local seen = {}
+        for _, o in ipairs(order) do
+            local prof, s = o.prof, o.s
+            for _, e in ipairs(s.list or {}) do
+                local dup = e.id and seen[e.id]
+                if e.id then seen[e.id] = true end
+                if type(e.reagents) == "table" and not e.skip and not dup then
                     for _, g in ipairs(e.reagents) do
                         local t = index[g.itemID]
                         if not t then t = {}; index[g.itemID] = t end
