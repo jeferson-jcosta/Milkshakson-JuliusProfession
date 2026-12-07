@@ -155,6 +155,9 @@ for _, e in ipairs({ "PLAYER_LOGIN", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_SHO
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" then U:Hook() end
+    if event == "PLAYER_LOGIN" then
+        U:Hook()
+        if ns.LocalizeSnaps then pcall(ns.LocalizeSnaps, ns) end -- recipe names in the game's language
+    end
     dirty = true
 end)

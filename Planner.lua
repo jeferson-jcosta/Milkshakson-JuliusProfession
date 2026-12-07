@@ -153,7 +153,7 @@ end
 local function Snapshot()
     local base, child = ns:Context()
     if not base then return nil end
-    local s = { name = base.professionName or child.professionName or "?", list = {} }
+    local s = { name = base.professionName or child.professionName or "?", list = {}, loc = GetLocale and GetLocale() or nil }
     s.skill, s.max = ns.SkillOf(base, child)
     local dumped = false
     for _, id in ipairs(Call(C_TradeSkillUI.GetAllRecipeIDs) or {}) do
@@ -193,6 +193,57 @@ end
 -- the kept snapshot of a profession (nil: never opened on this character)
 function ns:Snap(profName)
     return profName and Snaps()[profName]
+end
+
+-- Kept snapshots carry the names in the game language they were saved in.
+-- Once per game language: recipe and profession names from the game by ID
+-- (the recipe ID is a spell), the snapshot re-keyed under the profession's
+-- current name. A name the game does not give stays as it was.
+local function GameName(f, ...)
+    if not f then return nil end
+    local ok, v = pcall(f, ...)
+    if ok and type(v) == "table" then v = v.name or v.professionName end
+    if ok and type(v) == "string" and v ~= "" and not (issecretvalue and issecretvalue(v)) then return v end
+end
+function ns:LocalizeSnaps()
+    local db = ns.db
+    local loc = GetLocale and GetLocale() or "enUS"
+    if not db or type(db.snaps) ~= "table" then return 0 end
+    local changed = 0
+    for _, profs in pairs(db.snaps) do
+        if type(profs) == "table" then
+            local moves = {}
+            for key, s in pairs(profs) do
+                if type(s) == "table" and s.loc ~= loc then
+                    for _, e in ipairs(s.list or {}) do
+                        local n = e.id and (GameName(C_Spell and C_Spell.GetSpellName, e.id)
+                            or GameName(C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo, e.id))
+                        if n and n ~= e.name then e.name = n; changed = changed + 1 end
+                    end
+                    local first = s.list and s.list[1] and s.list[1].id
+                    -- the base profession's name, as the snapshot is keyed (Tailoring, not its expansion tier)
+                    local get = first and C_TradeSkillUI and C_TradeSkillUI.GetProfessionInfoByRecipeID
+                    local ok, pi = false, nil
+                    if get then ok, pi = pcall(get, first) end
+                    local pn = ok and type(pi) == "table" and (pi.parentProfessionName or pi.professionName) or nil
+                    if type(pn) == "string" and pn ~= "" and not (issecretvalue and issecretvalue(pn)) then s.name = pn end
+                    s.loc = loc
+                    if s.name and s.name ~= key then moves[#moves + 1] = key end
+                end
+            end
+            for _, key in ipairs(moves) do
+                local s = profs[key]
+                local o = profs[s.name]
+                profs[key] = nil
+                if not o or (tonumber(s.t) or 0) > (tonumber(o.t) or 0)
+                    or ((tonumber(s.t) or 0) == (tonumber(o.t) or 0) and (tonumber(s.skill) or 0) > (tonumber(o.skill) or 0)) then
+                    profs[s.name] = s
+                end
+            end
+        end
+    end
+    if ns.Uses then ns.Uses:Dirty() end
+    return changed
 end
 
 -- At the trainer: the plan from the kept snapshot, with today's skill (from
