@@ -10,6 +10,13 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.4.3",
+      en = {
+        "**Used in:** each recipe also shows, short, what the item it makes gives (`+6 Sta +6 Spi` for a food, the stats of gear), from the game in its language.",
+      },
+      pt = {
+        "**Usado em:** cada receita mostra também, resumido, o que o item feito dá (`+6 Vig +6 Esp` numa comida, os atributos de um equipamento), lido do jogo no idioma dele.",
+      } },
     { v = "0.4.2",
       en = {
         "**Used in:** recipes your character already learned are shown in green with a check; the quantity keeps the skill colour.",

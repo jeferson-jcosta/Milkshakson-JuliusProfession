@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.4.3
 - **Used in:** each recipe also shows, short, what the item it makes gives (for example `+6 Sta +6 Spi` for a food, the stats of a piece of gear), read from the game in its language.
 
 ## 0.4.2
