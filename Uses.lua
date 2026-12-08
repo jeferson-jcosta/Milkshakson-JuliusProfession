@@ -47,7 +47,7 @@ function U:Index()
                         local t = index[g.itemID]
                         if not t then t = {}; index[g.itemID] = t end
                         t[#t + 1] = { prof = s.name or prof, name = e.name, qty = g.qty, learned = e.learned,
-                            diff = e.diff, char = char }
+                            diff = e.diff, char = char, output = e.output }
                     end
                 end
             end
@@ -76,6 +76,91 @@ function U:For(itemID)
     return out
 end
 
+-- What the made item gives, short ("+6 Sta +6 Spi"), from the game:
+-- equipment = the item's stats (GetItemStats); food, potions, elixirs = the
+-- numbers next to a stat name in its use effect (the game's own text, parsed
+-- with the game's stat names). Labels in the addon's language. Cached per item;
+-- nothing cached while the game has not loaded the item/spell yet.
+local STAT_KEYS = {   -- GetItemStats key -> our label key
+    ITEM_MOD_STRENGTH_SHORT = "STR", ITEM_MOD_AGILITY_SHORT = "AGI", ITEM_MOD_STAMINA_SHORT = "STA",
+    ITEM_MOD_INTELLECT_SHORT = "INT", ITEM_MOD_SPIRIT_SHORT = "SPI", ITEM_MOD_SPELL_POWER_SHORT = "SP",
+    ITEM_MOD_ATTACK_POWER_SHORT = "AP", ITEM_MOD_CRIT_RATING_SHORT = "CRIT", ITEM_MOD_HIT_RATING_SHORT = "HIT",
+    ITEM_MOD_HASTE_RATING_SHORT = "HASTE",
+}
+local ORDER = { "STR", "AGI", "STA", "INT", "SPI", "SP", "AP", "CRIT", "HIT", "HASTE" }
+-- the game's stat names, only to read the game's effect text
+local TEXT_NAMES = { STR = "SPELL_STAT1_NAME", AGI = "SPELL_STAT2_NAME", STA = "SPELL_STAT3_NAME",
+    INT = "SPELL_STAT4_NAME", SPI = "SPELL_STAT5_NAME", SP = "ITEM_MOD_SPELL_POWER_SHORT",
+    AP = "ITEM_MOD_ATTACK_POWER_SHORT" }
+local effects = {}
+
+local function Format(vals)
+    local L, out = ns.L, {}
+    for _, k in ipairs(ORDER) do
+        if vals[k] and vals[k] ~= 0 then out[#out + 1] = (vals[k] > 0 and "+" or "") .. vals[k] .. " " .. (L["STAT_" .. k] or k) end
+    end
+    return #out > 0 and table.concat(out, " ") or false
+end
+
+-- numbers in the effect text: for each stat name, the nearest number before it
+-- in the same sentence ("gain 6 Stamina and Spirit"), else the first after it
+function U.ParseEffect(text)
+    if type(text) ~= "string" or text == "" or (issecret(text)) then return nil end
+    local vals, any = {}, false
+    for sentence in (text:lower() .. "."):gmatch("([^%.]+)%.") do
+        for k, g in pairs(TEXT_NAMES) do
+            local name = rawget(_G, g)
+            local p = type(name) == "string" and name ~= "" and sentence:find(name:lower(), 1, true)
+            if p then
+                local n
+                for num in sentence:sub(1, p - 1):gmatch("(%d+)") do n = num end
+                n = n or sentence:sub(p):match("(%d+)")
+                if n then vals[k] = tonumber(n); any = true end
+            end
+        end
+    end
+    return any and vals or nil
+end
+
+function U.Effect(itemID)
+    itemID = tonumber(itemID)
+    if not itemID then return nil end
+    if effects[itemID] ~= nil then return effects[itemID] or nil end
+    local info = (C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+    local okI, name = false, nil
+    if info then okI, name = pcall(info, itemID) end
+    if not (okI and name) then
+        if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
+        return nil -- not loaded yet: next hover
+    end
+    local link = "item:" .. itemID
+    local vals = {}
+    local get = (C_Item and C_Item.GetItemStats) or rawget(_G, "GetItemStats")
+    local ok, stats = false, nil
+    if get then ok, stats = pcall(get, link) end
+    if ok and type(stats) == "table" then
+        for key, v in pairs(stats) do
+            local k = STAT_KEYS[key]
+            if k and tonumber(v) then vals[k] = (vals[k] or 0) + tonumber(v) end
+        end
+    end
+    if not next(vals) then
+        local gs = (C_Item and C_Item.GetItemSpell) or rawget(_G, "GetItemSpell")
+        local sid
+        if gs then local okS, _, id = pcall(gs, itemID); sid = okS and id or nil end
+        if sid then
+            local desc = C_Spell and C_Spell.GetSpellDescription and C_Spell.GetSpellDescription(sid)
+            if not desc or desc == "" then
+                if C_Spell and C_Spell.RequestLoadSpellData then pcall(C_Spell.RequestLoadSpellData, sid) end
+                return nil -- the game loads it: next hover
+            end
+            vals = U.ParseEffect(desc) or {}
+        end
+    end
+    effects[itemID] = Format(vals)
+    return effects[itemID] or nil
+end
+
 local function Short(char)
     return (tostring(char):match("^([^%-]+)")) or tostring(char)
 end
@@ -97,6 +182,8 @@ function U:Lines(itemID)
         local mine = r.char == me and r.learned
         local name = mine and (CHECK .. "|cff" .. LEARNED .. r.name .. "|r") or ("|cff9d9d9d" .. r.name .. "|r")
         if r.char == me and not r.learned then name = name .. " |cff9d9d9d" .. L.USES_UNLEARNED .. "|r" end
+        local okE, eff = pcall(U.Effect, r.output)
+        if okE and eff then name = name .. " |cff1eff00" .. eff .. "|r" end
         local qty = "x" .. r.qty
         if mine and COL[tonumber(r.diff)] then qty = "|cff" .. COL[tonumber(r.diff)] .. qty .. "|r" end
         lines[#lines + 1] = { (head ~= lastHead and ("|cffffd100" .. head .. ":|r ") or "   ") .. name, qty }

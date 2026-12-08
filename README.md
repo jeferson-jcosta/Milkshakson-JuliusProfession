@@ -16,7 +16,7 @@ Open one of your professions: the Julius window opens next to it.
 
 Each recipe shows its materials under the name, one by one (icon + have/need); hover one for the item and where it comes from (bags / bank, vendor with NPC name, zone and price, one of your own recipes, or gather/loot). Hover the recipe for the item it makes, with its stats as in your bags. Click to select it in the profession window (highlighted here, also when you pick it in the game's window). Trainer recipes say why to learn them. A maxed profession: Julius won't spend another cent.
 
-**Used in** (item tooltips): hover any item, in your bags for example, and the tooltip lists the recipes that take it as a material, yours first (the ones you learned in green with a check, the quantity coloured by the skill they still give), then your other characters'. Got fish and don't know what they're for? Hover them. Recipes come from the professions you opened once on each character.
+**Used in** (item tooltips): hover any item, in your bags for example, and the tooltip lists the recipes that take it as a material, yours first (the ones you learned in green with a check, the quantity coloured by the skill they still give), then your other characters'. Each recipe also shows, short, what it gives (+6 Sta +6 Spi). Got fish and don't know what they're for? Hover them. Recipes come from the professions you opened once on each character.
 
 Only the game's own information is used (no other addon, no database):
 

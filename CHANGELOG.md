@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Used in:** each recipe also shows, short, what the item it makes gives (for example `+6 Sta +6 Spi` for a food, the stats of a piece of gear), read from the game in its language.
+
 ## 0.4.2
 - **Game language:** recipes and professions Julius kept while the game was in another language now show their names in the current game language (taken from the game by ID; English or the old name when the game has none).
 - **Used in:** a profession opened with the game in two languages (Tailoring / Alfaiataria) no longer lists its recipes twice; the old copy is dropped the next time you open the profession.
