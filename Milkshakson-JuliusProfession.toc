@@ -4,7 +4,7 @@
 ## Notes: Level your professions the cheap way: what to craft next with what is in your bags, materials sold by NPCs and what you gather or loot. No Auction House.
 ## Notes-ptBR: Suba suas profissões do jeito barato: o que criar em seguida com o que está nas bolsas, materiais vendidos por NPCs e o que você coleta ou saqueia. Sem Casa de Leilões.
 ## Author: JJC
-## Version: 0.4.1
+## Version: 0.4.2
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
 ## OptionalDeps: Milkshakson-Translations
 ## SavedVariables: JuliusProfessionDB

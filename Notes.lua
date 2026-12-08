@@ -10,6 +10,17 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.4.2",
+      en = {
+        "**Used in:** recipes your character already learned are shown in green with a check; the quantity keeps the skill colour.",
+        "**Game language:** recipes and professions Julius kept while the game was in another language now show their names in the current game language.",
+        "**Used in:** a profession opened with the game in two languages no longer lists its recipes twice.",
+      },
+      pt = {
+        "**Usado em:** as receitas que seu personagem já aprendeu aparecem em verde com um check; a quantidade mantém a cor da skill.",
+        "**Idioma do jogo:** receitas e profissões que o Julius guardou com o jogo em outro idioma agora aparecem no idioma atual do jogo.",
+        "Correção: uma profissão aberta com o jogo em dois idiomas não lista mais as receitas duas vezes.",
+      } },
     { v = "0.4.1",
       en = {
         "**Translation packs:** a separate addon can add a new language; the language picker lists it.",
