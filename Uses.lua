@@ -87,7 +87,15 @@ local STAT_KEYS = {   -- GetItemStats key -> our label key
     ITEM_MOD_ATTACK_POWER_SHORT = "AP", ITEM_MOD_CRIT_RATING_SHORT = "CRIT", ITEM_MOD_HIT_RATING_SHORT = "HIT",
     ITEM_MOD_HASTE_RATING_SHORT = "HASTE",
 }
-local ORDER = { "STR", "AGI", "STA", "INT", "SPI", "SP", "AP", "CRIT", "HIT", "HASTE", "HP", "MP" }
+local ORDER = { "STR", "AGI", "STA", "INT", "SPI", "SP", "SD", "HEAL", "AP", "CRIT", "HIT", "HASTE", "XP", "HP", "MP" }
+local PERCENT = { XP = true }
+-- effect words the game has no global for, per game language (only to read the game's text)
+local PHRASES = {
+    enUS = { SD = { "spell damage" }, HEAL = { "healing" }, XP = { "experience" }, CRIT = { "critical strike" } },
+    ptBR = { SD = { "dano mágico" }, HEAL = { "cura" }, XP = { "experiência" }, CRIT = { "acerto crítico" } },
+}
+PHRASES.enGB = PHRASES.enUS
+PHRASES.ptPT = PHRASES.ptBR
 -- the game's stat names, only to read the game's effect text (HP/MP: food and drink)
 local TEXT_NAMES = { STR = "SPELL_STAT1_NAME", AGI = "SPELL_STAT2_NAME", STA = "SPELL_STAT3_NAME",
     INT = "SPELL_STAT4_NAME", SPI = "SPELL_STAT5_NAME", SP = "ITEM_MOD_SPELL_POWER_SHORT",
@@ -97,7 +105,9 @@ local effects = {}
 local function Format(vals)
     local L, out = ns.L, {}
     for _, k in ipairs(ORDER) do
-        if vals[k] and vals[k] ~= 0 then out[#out + 1] = (vals[k] > 0 and "+" or "") .. vals[k] .. " " .. (L["STAT_" .. k] or k) end
+        if vals[k] and vals[k] ~= 0 then
+            out[#out + 1] = (vals[k] > 0 and "+" or "") .. vals[k] .. (PERCENT[k] and "%" or "") .. " " .. (L["STAT_" .. k] or k)
+        end
     end
     return #out > 0 and table.concat(out, " ") or false
 end
@@ -118,13 +128,24 @@ end
 -- numbers in the effect text: for each stat name, the nearest number before it
 -- in the same sentence ("gain 6 Stamina and Spirit"), else the first after it.
 -- Sentences end at ". " (a dot inside "1.054" is not an end); the first value wins.
+-- A-Z only: the C lower() can break accented UTF-8 letters on some systems
+local function Lower(s) return (s:gsub("[A-Z]", string.lower)) end
+
 function U.ParseEffect(text)
     if type(text) ~= "string" or text == "" or (issecret(text)) then return nil end
     local vals, any = {}, false
-    for sentence in (text:lower() .. " "):gsub("%.%s", "\n"):gmatch("[^\n]+") do
-        for k, g in pairs(TEXT_NAMES) do
-            local name = rawget(_G, g)
-            local p = type(name) == "string" and name ~= "" and sentence:find(name:lower(), 1, true)
+    local words = {} -- { key, text } : the game's names, then our own words for this game language
+    for k, g in pairs(TEXT_NAMES) do
+        local name = rawget(_G, g)
+        if type(name) == "string" and name ~= "" then words[#words + 1] = { k, Lower(name) } end
+    end
+    for k, list in pairs(PHRASES[GetLocale and GetLocale() or "enUS"] or PHRASES.enUS) do
+        for _, w in ipairs(list) do words[#words + 1] = { k, w } end
+    end
+    for sentence in (Lower(text) .. " "):gsub("%.%s", "\n"):gmatch("[^\n]+") do
+        for _, w in ipairs(words) do
+            local k = w[1]
+            local p = sentence:find(w[2], 1, true)
             if p and not vals[k] then
                 local before = Numbers(sentence:sub(1, p - 1))
                 local n = before[#before] or Numbers(sentence:sub(p))[1]
