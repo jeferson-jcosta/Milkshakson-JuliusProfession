@@ -87,11 +87,11 @@ local STAT_KEYS = {   -- GetItemStats key -> our label key
     ITEM_MOD_ATTACK_POWER_SHORT = "AP", ITEM_MOD_CRIT_RATING_SHORT = "CRIT", ITEM_MOD_HIT_RATING_SHORT = "HIT",
     ITEM_MOD_HASTE_RATING_SHORT = "HASTE",
 }
-local ORDER = { "STR", "AGI", "STA", "INT", "SPI", "SP", "AP", "CRIT", "HIT", "HASTE" }
--- the game's stat names, only to read the game's effect text
+local ORDER = { "STR", "AGI", "STA", "INT", "SPI", "SP", "AP", "CRIT", "HIT", "HASTE", "HP", "MP" }
+-- the game's stat names, only to read the game's effect text (HP/MP: food and drink)
 local TEXT_NAMES = { STR = "SPELL_STAT1_NAME", AGI = "SPELL_STAT2_NAME", STA = "SPELL_STAT3_NAME",
     INT = "SPELL_STAT4_NAME", SPI = "SPELL_STAT5_NAME", SP = "ITEM_MOD_SPELL_POWER_SHORT",
-    AP = "ITEM_MOD_ATTACK_POWER_SHORT" }
+    AP = "ITEM_MOD_ATTACK_POWER_SHORT", HP = "HEALTH", MP = "MANA" }
 local effects = {}
 
 local function Format(vals)
@@ -102,20 +102,33 @@ local function Format(vals)
     return #out > 0 and table.concat(out, " ") or false
 end
 
+-- a number as the game writes it: "1.054" / "1,054" (thousands) -> 1054
+local function Numbers(s) -- in order of position
+    local t, i = {}, 1
+    while true do
+        local a, b = s:find("%d[%d%.,]*", i)
+        if not a then break end
+        local txt = s:sub(a, b):gsub("[%.,]+$", "")
+        t[#t + 1] = tonumber((txt:gsub("[%.,]", "")))
+        i = b + 1
+    end
+    return t
+end
+
 -- numbers in the effect text: for each stat name, the nearest number before it
--- in the same sentence ("gain 6 Stamina and Spirit"), else the first after it
+-- in the same sentence ("gain 6 Stamina and Spirit"), else the first after it.
+-- Sentences end at ". " (a dot inside "1.054" is not an end); the first value wins.
 function U.ParseEffect(text)
     if type(text) ~= "string" or text == "" or (issecret(text)) then return nil end
     local vals, any = {}, false
-    for sentence in (text:lower() .. "."):gmatch("([^%.]+)%.") do
+    for sentence in (text:lower() .. " "):gsub("%.%s", "\n"):gmatch("[^\n]+") do
         for k, g in pairs(TEXT_NAMES) do
             local name = rawget(_G, g)
             local p = type(name) == "string" and name ~= "" and sentence:find(name:lower(), 1, true)
-            if p then
-                local n
-                for num in sentence:sub(1, p - 1):gmatch("(%d+)") do n = num end
-                n = n or sentence:sub(p):match("(%d+)")
-                if n then vals[k] = tonumber(n); any = true end
+            if p and not vals[k] then
+                local before = Numbers(sentence:sub(1, p - 1))
+                local n = before[#before] or Numbers(sentence:sub(p))[1]
+                if n then vals[k] = n; any = true end
             end
         end
     end

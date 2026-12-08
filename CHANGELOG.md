@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Used in:** food and drink that only heal now show it too (`+1054 HP`, `+800 Mana`); numbers with a thousands separator ("1.054") are read right.
+
 ## 0.4.3
 - **Used in:** each recipe also shows, short, what the item it makes gives (for example `+6 Sta +6 Spi` for a food, the stats of a piece of gear), read from the game in its language.
 
