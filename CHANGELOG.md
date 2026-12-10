@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.4.4
 - **Used in:** food buffs without a stat of their own are read too (spell damage, healing, critical strike, +% experience), and accented words match on every system.
 - **Used in:** food and drink that only heal now show it too (`+1054 HP`, `+800 Mana`); numbers with a thousands separator ("1.054") are read right.
 

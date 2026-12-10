@@ -10,6 +10,15 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.4.4",
+      en = {
+        "**Used in:** food buffs without a stat of their own are read too (spell damage, healing, critical strike, +% experience), and food and drink that only heal show it (`+1054 HP`, `+800 Mana`).",
+        "**Used in:** numbers with a thousands separator (\"1.054\") and accented words are read right on every system.",
+      },
+      pt = {
+        "**Usado em:** buffs de comida sem atributo próprio também são lidos (dano mágico, cura, acerto crítico, +% de experiência), e comidas e bebidas que só recuperam mostram isso (`+1054 PV`, `+800 Mana`).",
+        "Correção: números com separador de milhar (\"1.054\") e palavras com acento são lidos certo em qualquer sistema.",
+      } },
     { v = "0.4.3",
       en = {
         "**Used in:** each recipe also shows, short, what the item it makes gives (`+6 Sta +6 Spi` for a food, the stats of gear), from the game in its language.",
