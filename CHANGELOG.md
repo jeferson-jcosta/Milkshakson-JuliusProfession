@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **No more "blocked action" risk (shared MilkshaksonUI v16):** the addons' dialogs (copy link, confirmations) are their own windows; the game's popup system is never used (using it could make the game block one of its own actions, blame the addon and offer to disable it). If the game ever blocks something from a Milkshakson addon, the chat says which function, so it gets fixed.
 - **Used in:** food buffs without a stat of their own are read too (spell damage, healing, critical strike, +% experience), and accented words match on every system.
 - **Used in:** food and drink that only heal now show it too (`+1054 HP`, `+800 Mana`); numbers with a thousands separator ("1.054") are read right.
 
