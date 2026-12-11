@@ -12,7 +12,7 @@ local COLOR = { [0] = "ff8040", [1] = "ffff00", [2] = "40c040" }
 
 local defaults = { shown = true, autoShow = true, attach = true, yellow = true, green = false,
     bank = true, trainer = true, cheapest = true, rich = false, point = nil, locale = nil,
-    favAlert = true, favScreen = true, tooltipUses = true }
+    favAlert = true, favScreen = true, tooltipUses = true, openWithProf = true, quietProf = {} }
 
 local db
 local function PlanOpts()
@@ -211,6 +211,35 @@ local function Build()
     empty:SetPoint("TOPLEFT", 14, -(TOP + SUB + 10))
     empty:SetPoint("RIGHT", -14, 0)
     empty:SetJustifyH("LEFT")
+
+    -- maxed profession: our own happy coin (original art, Media/HappyCoin.tga),
+    -- the text under it and "don't open with this profession" (tips and alerts stay)
+    local party = CreateFrame("Frame", "JuliusProfessionMaxed", frame)
+    frame.maxed = party
+    party:SetPoint("TOPLEFT", 14, -(TOP + SUB + 10))
+    party:SetPoint("RIGHT", -14, 0)
+    party:SetHeight(110)
+    party.coin = party:CreateTexture(nil, "ARTWORK")
+    party.coin:SetSize(96, 96)
+    party.coin:SetPoint("TOP", 0, -4)
+    party.coin:SetTexture("Interface\\AddOns\\Milkshakson-JuliusProfession\\Media\\HappyCoin")
+    party.quiet = CreateFrame("CheckButton", "JuliusProfessionQuiet", frame, "UICheckButtonTemplate")
+    party.quiet:SetSize(22, 22)
+    party.quiet.label = party.quiet:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    party.quiet.label:SetPoint("LEFT", party.quiet, "RIGHT", 2, 0)
+    party.quiet:SetScript("OnClick", function(self)
+        local name = rawget(party, "prof")
+        if name then db.quietProf[name] = self:GetChecked() and true or nil end
+    end)
+    party.quiet:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.QUIET_LABEL, 1, 0.82, 0)
+        GameTooltip:AddLine(L.QUIET_TIP, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    party.quiet:SetScript("OnLeave", GameTooltip_Hide)
+    party:Hide()
+    party.quiet:Hide()
 
     -- footer: "Julius with 4 jobs" (may use the Auction House) and what it hides
     local fline = frame:CreateTexture(nil, "ARTWORK")
@@ -689,6 +718,25 @@ function Refresh()
     local plan
     if open then plan = ns:Plan(PlanOpts())
     elseif atTrainer then plan = ns:PlanTrainer(PlanOpts(), trainerProf) end
+    -- not opened with the profession (option, or this profession muted on its
+    -- maxed screen): the plan above still ran, so tooltips and alerts stay fresh
+    if plan and not ns.manual and (not db.openWithProf or db.quietProf[plan.name]) then frame:Hide(); return end
+    local party = frame.maxed
+    party:SetShown(plan and plan.maxed or false)
+    party.quiet:SetShown(plan and plan.maxed or false)
+    empty:ClearAllPoints()
+    if plan and plan.maxed then
+        party.prof = plan.name
+        party.quiet:SetChecked(db.quietProf[plan.name] and true or false)
+        party.quiet.label:SetText(L.QUIET_LABEL)
+        empty:SetPoint("TOPLEFT", party, "BOTTOMLEFT", 0, -6)
+        empty:SetPoint("RIGHT", -14, 0)
+        empty:SetJustifyH("CENTER")
+    else
+        empty:SetPoint("TOPLEFT", 14, -(TOP + SUB + 10))
+        empty:SetPoint("RIGHT", -14, 0)
+        empty:SetJustifyH("LEFT")
+    end
     local i, y = 0, 0
     if plan then
         prof:SetText(plan.name)
@@ -708,7 +756,7 @@ function Refresh()
             for n, e in ipairs(list) do i = i + 1; y = y - (fn(GetRow(i), e, y, n) or REC_H) end
         end
         if plan.maxed then
-            empty:SetText(L.MAXED:format(plan.name, plan.skill, plan.max))
+            empty:SetText(L.MAXED_TITLE .. "\n\n" .. L.MAXED:format(plan.name, plan.skill, plan.max))
         elseif plan.atTrainer then
             -- at the trainer: what to learn now, then the next skill steps
             local now, later, steps = {}, {}, {}
@@ -752,7 +800,11 @@ function Refresh()
     end
     Footer(plan)
     empty:SetShown(empty:GetText() ~= "" and i == 0)
-    if plan and plan.maxed then empty:Show() end
+    if plan and plan.maxed then
+        empty:Show()
+        party.quiet:ClearAllPoints()
+        party.quiet:SetPoint("TOP", empty, "BOTTOM", -80, -12)
+    end
     for j = i + 1, #rows do rows[j]:Hide(); rows[j].recipe, rows[j].train = nil, nil end
     content:SetHeight(math.max(-y, 1))
     Place()
@@ -825,6 +877,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "TRAINER_CLOSED" then
         local was = TrainerMode()
         trainerOpen, trainerProf, ns.atNPC = false, nil, false
+        ns.manual = false
         if was and db.autoShow then frame:Hide() else RequestRefresh() end
     elseif event == "TRADE_SKILL_SHOW" then
         profOpen = true
@@ -834,6 +887,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         C_Timer.After(1, function() if profOpen and frame:IsShown() then Place() end end)
     elseif event == "TRADE_SKILL_CLOSE" then
         profOpen = false
+        ns.manual = false
         if db.autoShow then frame:Hide() else RequestRefresh() end
     else
         RequestRefresh()
@@ -850,6 +904,7 @@ SlashCmdList.JULIUSPROFESSION = function(msg)
     msg = strtrim((msg or ""):lower())
     if msg == "" then
         db.shown = not (frame:IsShown())
+        ns.manual = db.shown   -- opened by hand: shown even where it doesn't open by itself
         if db.shown then Refresh() else frame:Hide() end
     elseif msg == "config" or msg == "options" then
         ns:OpenOptions()

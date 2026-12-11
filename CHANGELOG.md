@@ -1,5 +1,10 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Maxed profession:** a happy coin (original art) celebrates it, with "Don't open with this profession": the window stops opening with it, while item tooltips and favorite alerts keep working. Options > "Open again for every profession" undoes it.
+- **New option "Open when a profession opens"** (on): off, the window only opens with /jp or the minimap addons menu; tooltips, alerts and trainer learning keep working.
+- Recipe quantities always come from the game (read again every time the profession opens), so the game's changes to material counts show up the next time each character opens the profession.
+
 ## 0.4.4
 - **Used in:** food buffs without a stat of their own are read too (spell damage, healing, critical strike, +% experience), and accented words match on every system.
 - **Used in:** food and drink that only heal now show it too (`+1054 HP`, `+800 Mana`); numbers with a thousands separator ("1.054") are read right.
