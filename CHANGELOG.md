@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.4.5
 - **Maxed profession:** a happy coin (original art) celebrates it, with "Don't open with this profession": the window stops opening with it, while item tooltips and favorite alerts keep working. Options > "Open again for every profession" undoes it.
 - **New option "Open when a profession opens"** (on): off, the window only opens with /jp or the minimap addons menu; tooltips, alerts and trainer learning keep working.
 - Recipe quantities always come from the game (read again every time the profession opens), so the game's changes to material counts show up the next time each character opens the profession.

@@ -10,6 +10,17 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.4.5",
+      en = {
+        "**Maxed profession:** a happy coin celebrates it, with \"Don't open with this profession\": the window stops opening with it, while item tooltips and favorite alerts keep working. Options > \"Open again for every profession\" undoes it.",
+        "**New option \"Open when a profession opens\"** (on): off, the window only opens with `/jp` or the minimap addons menu; tooltips, alerts and trainer learning keep working.",
+        "**Recipe quantities always come from the game**, read again every time the profession opens: the game's changes to material counts show up the next time each character opens it.",
+      },
+      pt = {
+        "**Profissão no máximo:** uma moeda feliz comemora, com \"Não abrir com esta profissão\": a janela deixa de abrir com ela, e as dicas nos itens e os alertas de favoritos continuam. Opções > \"Voltar a abrir em todas as profissões\" desfaz.",
+        "**Nova opção \"Abrir quando uma profissão abrir\"** (ligada): desligada, a janela só abre com `/jp` ou pelo menu de addons do minimapa; dicas, alertas e o aprendizado no instrutor continuam.",
+        "**As quantidades das receitas vêm sempre do jogo**, lidas de novo a cada vez que a profissão abre: as mudanças do jogo nos materiais aparecem na próxima vez que cada personagem abrir.",
+      } },
     { v = "0.4.4",
       en = {
         "**Used in:** food buffs without a stat of their own are read too (spell damage, healing, critical strike, +% experience), and food and drink that only heal show it (`+1054 HP`, `+800 Mana`).",
