@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Sell at a vendor:** mark the profession materials you won't use any more (bag button in the header, `/jp sell`, or Options). At a vendor, "Sell marked" sells them when you click: 12 stacks per click, so everything stays in the vendor's Buyback tab. Each item shows how many of your recipes use it; marked items say so in their tooltip. Never sells by itself, never in combat.
+
 ## 0.4.5
 - **Maxed profession:** a happy coin (original art) celebrates it, with "Don't open with this profession": the window stops opening with it, while item tooltips and favorite alerts keep working. Options > "Open again for every profession" undoes it.
 - **New option "Open when a profession opens"** (on): off, the window only opens with /jp or the minimap addons menu; tooltips, alerts and trainer learning keep working.

@@ -171,7 +171,21 @@ local function Build()
     frame.theme = theme
     theme:SetSize(18, 18)
     theme:SetPoint("RIGHT", gear, "LEFT", -4, 0)
-    title:SetPoint("RIGHT", theme, "LEFT", -6, 0)
+    -- "Sell at a vendor": the materials you marked (Sell.lua)
+    local sell = CreateFrame("Button", "JuliusProfessionSellOpen", frame)
+    sell:SetSize(18, 18)
+    sell:SetPoint("RIGHT", theme, "LEFT", -4, 0)
+    sell:SetNormalTexture("Interface\\Icons\\INV_Misc_Bag_10")
+    sell:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    sell:SetScript("OnClick", function() if ns.Sell then ns.Sell:Toggle() end end)
+    sell:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.SELL_TITLE, 1, 0.82, 0)
+        GameTooltip:AddLine(L.SELL_OPEN_TIP, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    sell:SetScript("OnLeave", GameTooltip_Hide)
+    title:SetPoint("RIGHT", sell, "LEFT", -6, 0)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
 
@@ -840,6 +854,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         db.vendor = db.vendor or {}
         db.merchants = db.merchants or {}
         db.trainers = db.trainers or {}
+        db.sell = db.sell or {}         -- itemID -> true: marked to sell at a vendor (Sell.lua)
         ns.db = db
         ns:ApplyLocale(db.locale)
         ns.Theme:Init(db)
@@ -912,6 +927,8 @@ SlashCmdList.JULIUSPROFESSION = function(msg)
         db.point = nil
         print(PREFIX .. L.RESET)
         Refresh()
+    elseif msg == "sell" or msg == "vender" then
+        if ns.Sell then ns.Sell:Toggle() end
     elseif msg == "vendors" then
         local n, m = 0, 0
         for _ in pairs(db.vendor) do n = n + 1 end
@@ -953,6 +970,7 @@ SlashCmdList.JULIUSPROFESSION = function(msg)
         print(PREFIX .. L.HELP1)
         print(PREFIX .. L.HELP2)
         print(PREFIX .. L.HELP3:format(table.concat(ns:AvailableLocales(), ", ")))
+        print(PREFIX .. L.HELP4)
     end
 end
 

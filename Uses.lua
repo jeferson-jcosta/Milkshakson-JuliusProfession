@@ -246,7 +246,12 @@ function U.OnTooltip(tt, data)
     if not db or db.tooltipUses == false or not tt or not tt.AddLine then return end
     if tt.IsForbidden and tt:IsForbidden() then return end
     if InCombatLockdown and InCombatLockdown() then return end -- nothing of ours near protected code in combat
-    local ok, lines = pcall(U.Lines, U, ItemID(tt, data))
+    local id = ItemID(tt, data)
+    -- marked in "Sell at a vendor" (Sell.lua)
+    if ns.Sell and ns.Sell:Marked(id) then
+        tt:AddLine("|cff33ff99Julius|r: |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t " .. ns.L.SELL_MARKED_TT, 1, 0.82, 0)
+    end
+    local ok, lines = pcall(U.Lines, U, id)
     if not ok or not lines then return end
     tt:AddLine(" ")
     tt:AddLine("|cff33ff99Julius|r: " .. ns.L.USES_TITLE)

@@ -25,5 +25,6 @@ Planner.lua
 JuliusProfession.lua
 Favorites.lua
 Uses.lua
+Sell.lua
 Options.lua
 Notes.lua

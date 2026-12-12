@@ -20,6 +20,7 @@ function ns:BuildOptions(db)
     UI:Buttons(p, { { L.CFG_RESET, function() SlashCmdList.JULIUSPROFESSION("reset") end },
         { L.WHATS_NEW, function() if ns.ShowWhatsNew then ns:ShowWhatsNew(true) end end },
         { L.CFG_UNQUIET, function() wipe(db.quietProf); R() end } })
+    UI:Buttons(p, { { L.CFG_SELL, function() if ns.Sell then ns.Sell:Toggle() end end } })
 
     UI:Section(p, L.CFG_LIST)
     UI:Check(p, L.CFG_CHEAPEST, L.CFG_CHEAPEST_TIP, function() return db.cheapest end, function(v) db.cheapest = v; R() end)
