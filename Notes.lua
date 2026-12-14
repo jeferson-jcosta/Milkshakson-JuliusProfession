@@ -10,6 +10,15 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.5.0",
+      en = {
+        "**Sell at a vendor:** mark the profession materials you won't use any more (bag button in the window header, `/jp sell` or Options). Each one shows how many of your recipes use it, and marked items say so in their tooltip.",
+        "**\"Sell marked\" at the vendor:** sells them when you click, 12 stacks per click, so everything stays in the vendor's Buyback tab. Never sells by itself, never in combat.",
+      },
+      pt = {
+        "**Vender no vendedor:** marque os materiais de profissão que você não vai mais usar (botão de bolsa no topo da janela, `/jp sell` ou Opções). Cada um mostra quantas receitas suas usam ele, e os marcados avisam no tooltip.",
+        "**\"Vender marcados\" no vendedor:** vende quando você clica, 12 pilhas por clique, então tudo fica na aba Recomprar do vendedor. Nunca vende sozinho, nunca em combate.",
+      } },
     { v = "0.4.5",
       en = {
         "**Maxed profession:** a happy coin celebrates it, with \"Don't open with this profession\": the window stops opening with it, while item tooltips and favorite alerts keep working. Options > \"Open again for every profession\" undoes it.",
