@@ -144,6 +144,8 @@ L.CFG_THEME_ALLIANCE = "Aliança (azul)"
 L.CFG_THEME_HORDE = "Horda (vermelho)"
 L.THEME_SWITCH_TIP = "Clique: troca Aliança / Horda.\nBotão direito: volta para minha facção."
 L.CFG_LANGUAGE   = "Idioma"
+L.TAB_GENERAL    = "Geral"
+L.TAB_EXTRAS     = "Favoritas e tooltips"
 L.CFG_RESET      = "Resetar posição"
 L.WHATS_NEW      = "Novidades"
 

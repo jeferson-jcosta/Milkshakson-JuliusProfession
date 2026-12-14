@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Options in tabs:** the settings page is grouped in tabs (one subject per tab) instead of one long page; the open tab is kept when you change the language (shared MilkshaksonUI v16).
+
 ## 0.5.0
 - **Sell at a vendor:** mark the profession materials you won't use any more (bag button in the header, `/jp sell`, or Options). At a vendor, "Sell marked" sells them when you click: 12 stacks per click, so everything stays in the vendor's Buyback tab. Each item shows how many of your recipes use it; marked items say so in their tooltip. Never sells by itself, never in combat.
 

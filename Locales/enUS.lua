@@ -144,6 +144,8 @@ L.CFG_THEME_ALLIANCE = "Alliance (blue)"
 L.CFG_THEME_HORDE = "Horde (red)"
 L.THEME_SWITCH_TIP = "Click: switch Alliance / Horde.\nRight click: back to my faction."
 L.CFG_LANGUAGE   = "Language"
+L.TAB_GENERAL    = "General"
+L.TAB_EXTRAS     = "Favorites & tooltips"
 L.CFG_RESET      = "Reset position"
 L.WHATS_NEW      = "What's new"
 
