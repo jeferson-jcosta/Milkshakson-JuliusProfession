@@ -34,6 +34,7 @@ So the more vendors and trainers you visit, the better the guide gets.
 | `/jp config` | Options |
 | `/jp reset` | Reset the position |
 | `/jp sell` | Items marked to sell at a vendor (also the bag button in the header) |
+| `/jp alts` | For your characters: upgrades and potions your other characters can make for each one, and where the materials are (also the chest button in the header) |
 | `/jp vendors` | How many vendor items are known |
 | `/jp lang <code\|auto>` | Language |
 

@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Julius Profession
 
 ## Unreleased
+- **For your characters** (`/jp alts`, the chest button in the header, or Options): for each of your characters, what your OTHER characters can make for it: gear above what it wears in that slot (item level, its level, an armor or weapon kind it already uses) and the best potion, elixir or food of each kind for its level. Each line says whether the crafter has the materials, another character has them (send by mail), a vendor sells the rest (price), or what is missing; hover for who holds each material. Everything from the game: recipes seen when each character opened its profession, gear and bags (with bank) counted while you play each character.
 - **Options in tabs:** the settings page is grouped in tabs (one subject per tab) instead of one long page; the open tab is kept when you change the language (shared MilkshaksonUI v16).
 
 ## 0.5.0

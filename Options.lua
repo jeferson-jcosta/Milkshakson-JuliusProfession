@@ -25,7 +25,8 @@ function ns:BuildOptions(db)
         function() return db.theme or "auto" end, function(v) db.theme = v; ns.Theme:Apply() end)
     UI:Buttons(p, { { L.CFG_RESET, function() SlashCmdList.JULIUSPROFESSION("reset") end },
         { L.CFG_UNQUIET, function() wipe(db.quietProf); R() end } })
-    UI:Buttons(p, { { L.CFG_SELL, function() if ns.Sell then ns.Sell:Toggle() end end } })
+    UI:Buttons(p, { { L.CFG_SELL, function() if ns.Sell then ns.Sell:Toggle() end end },
+        { L.CFG_ALTS, function() if ns.Alts then ns.Alts:Toggle() end end } })
 
     p = Tab(L.CFG_LIST)
     UI:Check(p, L.CFG_CHEAPEST, L.CFG_CHEAPEST_TIP, function() return db.cheapest end, function(v) db.cheapest = v; R() end)

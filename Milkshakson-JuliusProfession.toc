@@ -26,5 +26,6 @@ JuliusProfession.lua
 Favorites.lua
 Uses.lua
 Sell.lua
+Alts.lua
 Options.lua
 Notes.lua

@@ -185,7 +185,21 @@ local function Build()
         GameTooltip:Show()
     end)
     sell:SetScript("OnLeave", GameTooltip_Hide)
-    title:SetPoint("RIGHT", sell, "LEFT", -6, 0)
+    -- "For your characters": what your other characters can make for each one (Alts.lua)
+    local alts = CreateFrame("Button", "JuliusProfessionAltsOpen", frame)
+    alts:SetSize(18, 18)
+    alts:SetPoint("RIGHT", sell, "LEFT", -4, 0)
+    alts:SetNormalTexture("Interface\\Icons\\INV_Chest_Cloth_17")
+    alts:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    alts:SetScript("OnClick", function() if ns.Alts then ns.Alts:Toggle() end end)
+    alts:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.ALTS_TITLE, 1, 0.82, 0)
+        GameTooltip:AddLine(L.ALTS_OPEN_TIP, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    alts:SetScript("OnLeave", GameTooltip_Hide)
+    title:SetPoint("RIGHT", alts, "LEFT", -6, 0)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
 
@@ -929,6 +943,8 @@ SlashCmdList.JULIUSPROFESSION = function(msg)
         Refresh()
     elseif msg == "sell" or msg == "vender" then
         if ns.Sell then ns.Sell:Toggle() end
+    elseif msg == "alts" or msg == "personagens" then
+        if ns.Alts then ns.Alts:Toggle() end
     elseif msg == "vendors" then
         local n, m = 0, 0
         for _ in pairs(db.vendor) do n = n + 1 end
@@ -971,6 +987,7 @@ SlashCmdList.JULIUSPROFESSION = function(msg)
         print(PREFIX .. L.HELP2)
         print(PREFIX .. L.HELP3:format(table.concat(ns:AvailableLocales(), ", ")))
         print(PREFIX .. L.HELP4)
+        print(PREFIX .. L.HELP5)
     end
 end
 
