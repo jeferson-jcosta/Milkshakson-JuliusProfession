@@ -10,6 +10,17 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.6.0",
+      en = {
+        "**For your characters** (`/jp alts`, the chest button in the header, or Options): for each of your characters, what your OTHER characters can make for it: gear better than what it wears in that slot (item level, its level, an armor or weapon kind it already uses) and the best potion, elixir or food of each kind for its level. Each line says whether the crafter has the materials, another character has them (send by mail), a vendor sells the rest, or what is missing.",
+        "**Recipes with a cooldown** (Mooncloth and the like) are never the only suggestion: Julius shows one craft of it (\"x1 · cooldown\") together with the best recipe without a cooldown; once made, it moves to \"On cooldown\" with the time left.",
+        "**Options in tabs:** the settings page is grouped by subject instead of one long page.",
+      },
+      pt = {
+        "**Para seus personagens** (`/jp alts`, o botão de baú no topo ou Opções): para cada personagem seu, o que os OUTROS personagens podem criar para ele: equipamento melhor do que ele usa naquele espaço (nível do item, nível dele, um tipo de armadura ou arma que ele já usa) e a melhor poção, elixir ou comida de cada tipo para o nível dele. Cada linha diz se quem cria tem os materiais, se outro personagem tem (mande pelo correio), se um vendedor vende o resto, ou o que falta.",
+        "**Receitas com recarga** (Lunatrama e parecidas) nunca são a única sugestão: o Julius mostra uma criação dela (\"x1 · recarga\") junto com a melhor receita sem recarga; depois de criar, ela vai para \"Em recarga\" com o tempo que falta.",
+        "**Opções em abas:** a página de configurações fica agrupada por assunto, em vez de uma página longa.",
+      } },
     { v = "0.5.0",
       en = {
         "**Sell at a vendor:** mark the profession materials you won't use any more (bag button in the window header, `/jp sell` or Options). Each one shows how many of your recipes use it, and marked items say so in their tooltip.",
