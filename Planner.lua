@@ -147,6 +147,37 @@ local function BandDiff(b, skill)
     return ORANGE
 end
 
+-- A recipe with a cooldown (Mooncloth: one every few days): what the game
+-- says. has = it has one (on cooldown now, charges, a base cooldown on its
+-- spell, or seen on cooldown before: db.cdSeen); left = seconds until it can
+-- be made again (0 = ready); charges = crafts left when it uses charges.
+function ns.RecipeCD(id)
+    local has, left, charges = false, 0, nil
+    local get = C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown
+    if get then
+        local ok, cd, _, ch, maxCh = pcall(get, id)
+        if ok then
+            cd, ch, maxCh = tonumber(cd) or 0, tonumber(ch), tonumber(maxCh)
+            if maxCh and maxCh > 0 then
+                has, charges = true, ch or 0
+                if charges > 0 then cd = 0 end
+            end
+            if cd > 0 then has, left = true, cd end
+        end
+    end
+    if not has and GetSpellBaseCooldown then
+        local ok, ms = pcall(GetSpellBaseCooldown, id)
+        -- a craft with a cooldown of a minute or more (not the global cooldown)
+        if ok and (tonumber(ms) or 0) >= 60000 then has = true end
+    end
+    local db = ns.db
+    if db then
+        db.cdSeen = db.cdSeen or {}
+        if has then db.cdSeen[id] = true elseif db.cdSeen[id] then has = true end
+    end
+    return has, left, charges
+end
+
 -- What the planner needs from the open profession, kept per character and
 -- profession (db.snaps), so the trainer can be planned with the profession
 -- window closed (the game only answers while it is open).
@@ -170,7 +201,11 @@ local function Snapshot()
                 ns.db.infoFields = d
             end
             local reagents, output = Reagents(id)
-            s.list[#s.list + 1] = { id = id, name = info.name, learned = info.learned and true or false,
+            local cd, left, charges
+            if info.learned then cd, left, charges = ns.RecipeCD(id) end
+            local now = time and time() or 0
+            s.list[#s.list + 1] = { cd = cd or nil, cdUntil = (cd and left > 0) and (now + left) or nil,
+                charges = cd and charges or nil, id = id, name = info.name, learned = info.learned and true or false,
                 diff = info.relativeDifficulty, canSkillUp = info.canSkillUp, icon = info.icon,
                 grey = (tonumber(info.maxTrivialLevel) or 0) > 0 and info.maxTrivialLevel or nil,
                 ups = info.numSkillUps, reagents = reagents or false, output = output,
@@ -327,7 +362,7 @@ function ns:Plan(opts, snap)
             if e.reagents then
                 local r = { id = e.id, name = e.name, icon = e.icon, diff = e.diff, canSkillUp = e.canSkillUp,
                     skillUps = e.ups or 1, reagents = Copy(e.reagents), output = e.output,
-                    bands = ns.Bands(e.id, e.grey) }
+                    bands = ns.Bands(e.id, e.grey), cd = e.cd, cdUntil = e.cdUntil, charges = e.charges }
                 recipes[#recipes + 1] = r
                 if r.output and not makes[r.output] then makes[r.output] = r end
             end
@@ -387,10 +422,20 @@ function ns:Plan(opts, snap)
         end
     end
 
-    -- pass 2: recipes that still give points, and how to source them
+    -- pass 2: recipes that still give points, and how to source them.
+    -- A recipe with a cooldown: one craft (or its charges), then wait; while it
+    -- waits it is listed apart (plan.cooldown), never as the way up.
+    plan.cooldown = {}
+    local clock = time and time() or 0
     for _, r in ipairs(recipes) do
         if Wanted(r.diff, r.canSkillUp, opts) and Source(r) then
-            if r.canNow > 0 then plan.now[#plan.now + 1] = r else plan.farm[#plan.farm + 1] = r end
+            if r.cd and ((r.cdUntil and r.cdUntil > clock) or r.charges == 0) then
+                r.wait = r.cdUntil and (r.cdUntil - clock) or nil
+                plan.cooldown[#plan.cooldown + 1] = r
+            else
+                if r.cd then r.canNow = math.min(r.canNow, math.max(1, r.charges or 1)) end
+                if r.canNow > 0 then plan.now[#plan.now + 1] = r else plan.farm[#plan.farm + 1] = r end
+            end
         end
     end
 
@@ -406,15 +451,24 @@ function ns:Plan(opts, snap)
     table.sort(plan.farm, order)
     -- the best way up with what you know (what Julius mode shows first)
     -- (what you can make now; gathering only when it gives a better colour)
-    local best = plan.now[1]
-    if plan.farm[1] and (not best or plan.farm[1].diff < best.diff) then best = plan.farm[1] end
+    -- A cooldown recipe is never the way up on its own: the first without one
+    -- is (it may be the cooldown one when there is nothing else).
+    local function Steady(list)
+        for _, r in ipairs(list) do if not r.cd then return r end end
+        return list[1]
+    end
+    local best = Steady(plan.now)
+    local farm1 = Steady(plan.farm)
+    if farm1 and (not best or farm1.diff < best.diff) then best = farm1 end
     plan.best = best
+    -- only cooldown recipes give points: the trainer is judged as if there were none
+    if best and best.cd then best = nil end
 
     -- trainer: recipes not learned yet that would give skill points.
     -- Colour from the game when it lists the recipe; otherwise a recipe that
     -- needs no more skill than one you know that is already grey is grey too.
     local t = ns:TrainerRecipes(plan.name)
-    local craftable = #plan.now + #plan.farm > 0
+    local craftable = best ~= nil              -- something without a cooldown to make or gather for
     if t then
         local greyReq = 0
         for name, e in pairs(t) do
@@ -435,7 +489,7 @@ function ns:Plan(opts, snap)
         -- would it be what Julius shows to craft once learned? (same order as the
         -- lists: better colour, or same colour and cheaper; gathering only beats
         -- what you can make now with a better colour)
-        local now1 = plan.now[1]
+        local now1 = Steady(plan.now)
         local function Worth(c)
             if not best then return true end
             local why
@@ -510,10 +564,20 @@ function ns:Plan(opts, snap)
 
     -- Julius mode: only the cheapest way up. Gathering is shown only when
     -- nothing can be made now or it gives a better colour.
+    -- A cooldown recipe comes with the best one without a cooldown (one craft
+    -- of it, then the other).
     if opts.cheapest then
-        local now, farm = plan.now[1], plan.farm[1]
-        plan.now = { now }
-        plan.farm = (farm and (not now or farm.diff < now.diff)) and { farm } or {}
+        local function Keep(list)
+            local first, steady = list[1], Steady(list)
+            if first and first.cd and steady ~= first then return { first, steady }, steady end
+            return { first }, first
+        end
+        local now, nowS = Keep(plan.now)
+        local farm, farmS = Keep(plan.farm)
+        plan.now = now
+        -- gathering: when nothing can be made now, it gives a better colour,
+        -- or all you can make now has a cooldown
+        plan.farm = (farmS and (not nowS or nowS.cd or farmS.diff < nowS.diff)) and farm or {}
         plan.trainer = { plan.trainer[1] }
     end
     return plan

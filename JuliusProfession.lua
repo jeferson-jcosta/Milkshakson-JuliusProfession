@@ -426,6 +426,7 @@ local function Row_OnEnter(self)
         local bt = BandsText(x.bands)
         if bt then GameTooltip:AddLine(bt, 0.85, 0.85, 0.85, true) end
         if x.needsAH then GameTooltip:AddLine(L.TIP_NEEDS_AH, 1, 0.5, 0.3, true) end
+        if x.cd then GameTooltip:AddLine(L.TIP_CD, 1, 0.82, 0.3, true) end
         for _, g in ipairs(x.reagents) do
             local col = (g.kind == "vendor" or g.kind == "ah") and { 0.6, 0.9, 1 } or (g.have >= g.qty and { 0.4, 1, 0.4 } or { 1, 0.6, 0.4 })
             GameTooltip:AddLine(SourceLine(g), col[1], col[2], col[3], true)
@@ -640,6 +641,15 @@ local function Stripe(row, n)
     if n % 2 == 0 then row.bg:SetColorTexture(1, 1, 1, 0.035) end
 end
 
+-- seconds -> "3d 4h" / "5h 20m" / "12m"
+local function Duration(s)
+    s = math.max(0, math.floor(tonumber(s) or 0))
+    local d, h, m = math.floor(s / 86400), math.floor(s % 86400 / 3600), math.floor(s % 3600 / 60)
+    if d > 0 then return ("%dd %dh"):format(d, h) end
+    if h > 0 then return ("%dh %dm"):format(h, m) end
+    return ("%dm"):format(math.max(1, m))
+end
+
 local Chips
 local function RecipeRow(row, r, y, n)
     Clear(row)
@@ -650,7 +660,11 @@ local function RecipeRow(row, r, y, n)
     row.icon:Show()
     row.text:SetText("|cff" .. (COLOR[r.diff] or "ffffff") .. (r.name or "?") .. "|r")
     local right
-    if r.canNow > 0 then
+    if r.cd and (r.wait or r.charges == 0) then
+        right = r.wait and L.CD_READY_IN:format(Duration(r.wait)) or L.CD_TAG
+    elseif r.cd and r.canNow > 0 then
+        right = L.CAN_MAKE:format(r.canNow) .. " · " .. L.CD_TAG
+    elseif r.canNow > 0 then
         right = r.vendorOnly and L.UNLIMITED or L.CAN_MAKE:format(r.canNow)
     else
         local m = r.missing[1]
@@ -809,6 +823,7 @@ function Refresh()
         else
             section(L.SEC_NOW, plan.now, RecipeRow)
             section(L.SEC_FARM, plan.farm, RecipeRow)
+            section(L.SEC_COOLDOWN, plan.cooldown or {}, RecipeRow)
             if db.trainer then
                 if plan.trainerKnown then
                     section(L.SEC_TRAINER, plan.trainer, TrainerRow)
@@ -818,7 +833,7 @@ function Refresh()
                     i = i + 1; y = y - NoteRow(GetRow(i), L.SEC_TRAINER_NONE, y)
                 end
             end
-            empty:SetText(#plan.now + #plan.farm == 0 and L.NOTHING or "")
+            empty:SetText(#plan.now + #plan.farm + #(plan.cooldown or {}) == 0 and L.NOTHING or "")
         end
     else
         prof:SetText("")
