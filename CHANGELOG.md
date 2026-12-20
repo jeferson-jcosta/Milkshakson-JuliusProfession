@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Fix: action bar errors ("too many AddOn errors").** To dock beside the profession window, Julius looked at the position of every frame on screen, the action bars included; that could taint the action buttons ("Julius tried to call a protected function" on an action button, then hundreds of cooldown errors in combat). It now skips the game's protected frames and never looks in combat.
+
 ## 0.6.0
 - **Recipes with a cooldown** (Mooncloth and the like): never the only suggestion any more. Julius shows one craft of it ("x1 · cooldown") together with the best recipe without a cooldown; once made, it moves to "On cooldown" with the time left until you can make it again. The cooldown comes from the game (and is remembered once seen).
 - **For your characters** (`/jp alts`, the chest button in the header, or Options): for each of your characters, what your OTHER characters can make for it: gear above what it wears in that slot (item level, its level, an armor or weapon kind it already uses) and the best potion, elixir or food of each kind for its level. Each line says whether the crafter has the materials, another character has them (send by mail), a vendor sells the rest (price), or what is missing; hover for who holds each material. Everything from the game: recipes seen when each character opened its profession, gear and bags (with bank) counted while you play each character.

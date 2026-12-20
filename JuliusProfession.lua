@@ -47,12 +47,23 @@ local function TrainerMode() return trainerOpen and not profOpen and trainerProf
 -- profession window, e.g. a column of profession tabs: the window goes after
 -- the last one shown there, so nothing is covered. Found by position at run
 -- time (frames that start at that edge, overlap it in height and are narrow).
+-- Never touches protected frames (action bars, their buttons...): reading the
+-- position of one from addon code tainted the action buttons (2026-12-20:
+-- ADDON_ACTION_BLOCKED MultiBarBottomLeftButton1:SetShown, then ~1000
+-- SetCooldown "secret values" errors). Not in combat at all.
+local lastEdge = 0
 local function EdgeRight(pf)
+    if InCombatLockdown and InCombatLockdown() then return lastEdge end
     local edge, top, bottom = pf:GetRight(), pf:GetTop(), pf:GetBottom()
     if not (edge and top and bottom) then return nil end
     local right = edge
     local function look(f, depth)
         if not f or f == frame or f == pf then return end
+        if f.IsForbidden and f:IsForbidden() then return end
+        if f.IsProtected then
+            local okP, prot, explicit = pcall(f.IsProtected, f)
+            if not okP or prot or explicit then return end
+        end
         local ok, shown = pcall(f.IsVisible, f)
         if not ok or not shown then return end
         local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
@@ -69,7 +80,8 @@ local function EdgeRight(pf)
         if pf.GetChildren then for _, c in ipairs({ pf:GetChildren() }) do look(c, 2) end end
         if UIParent.GetChildren then for _, c in ipairs({ UIParent:GetChildren() }) do look(c, 1) end end
     end
-    return right - edge
+    lastEdge = right - edge
+    return lastEdge
 end
 ns.EdgeRight = EdgeRight
 
