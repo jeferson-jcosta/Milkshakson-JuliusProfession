@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.6.1
 - **Fix: action bar errors ("too many AddOn errors").** To dock beside the profession window, Julius looked at the position of every frame on screen, the action bars included; that could taint the action buttons ("Julius tried to call a protected function" on an action button, then hundreds of cooldown errors in combat). It now skips the game's protected frames and never looks in combat.
 
 ## 0.6.0

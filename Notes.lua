@@ -10,6 +10,13 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.6.1",
+      en = {
+        "**Action bar errors (\"too many AddOn errors\"):** to dock beside the profession window, Julius looked at every frame on screen, the action bars included, which could block the action buttons in combat. It now skips the game's protected frames and never looks in combat.",
+      },
+      pt = {
+        "Correção: **erros na barra de ações (\"muitos erros de AddOn\"):** para encostar na janela da profissão, o Julius olhava todas as janelas da tela, inclusive as barras de ação, o que podia bloquear os botões em combate. Agora ignora as janelas protegidas do jogo e nunca olha em combate.",
+      } },
     { v = "0.6.0",
       en = {
         "**For your characters** (`/jp alts`, the chest button in the header, or Options): for each of your characters, what your OTHER characters can make for it: gear better than what it wears in that slot (item level, its level, an armor or weapon kind it already uses) and the best potion, elixir or food of each kind for its level. Each line says whether the crafter has the materials, another character has them (send by mail), a vendor sells the rest, or what is missing.",
