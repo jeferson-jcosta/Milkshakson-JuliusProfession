@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.6.2
 - **Fix: Lua error at some vendors:** when the game hides the vendor's name (secret value), Julius no longer compares it (it errored "attempt to compare a secret string value").
 
 ## 0.6.1

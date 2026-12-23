@@ -10,6 +10,13 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.6.2",
+      en = {
+        "**Lua error at some vendors:** the vendor's name, where the game hides it (a secret value), it is no longer compared (it gave \"attempt to compare a secret string value\" Lua errors).",
+      },
+      pt = {
+        "Correção: **erro de Lua em alguns vendedores:** o nome do vendedor, quando o jogo esconde (valor secreto), não é mais comparado (dava erro \"attempt to compare a secret string value\").",
+      } },
     { v = "0.6.1",
       en = {
         "**Action bar errors (\"too many AddOn errors\"):** to dock beside the profession window, Julius looked at every frame on screen, the action bars included, which could block the action buttons in combat. It now skips the game's protected frames and never looks in combat.",
