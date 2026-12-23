@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Fix: Lua error at some vendors:** when the game hides the vendor's name (secret value), Julius no longer compares it (it errored "attempt to compare a secret string value").
+
 ## 0.6.1
 - **Fix: action bar errors ("too many AddOn errors").** To dock beside the profession window, Julius looked at the position of every frame on screen, the action bars included; that could taint the action buttons ("Julius tried to call a protected function" on an action button, then hundreds of cooldown errors in combat). It now skips the game's protected frames and never looks in combat.
 

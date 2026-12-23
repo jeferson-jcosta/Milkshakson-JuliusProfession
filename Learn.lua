@@ -49,7 +49,9 @@ function ns:LearnMerchant()
     local db = ns.db
     if not db then return end
     local n = Call(GetMerchantNumItems) or 0
-    local npc = (UnitName and UnitName("npc")) or "?"
+    -- the vendor's name (a secret value in some places: then unknown, never compared)
+    local npc = UnitName and UnitName("npc")
+    if type(npc) ~= "string" or (issecretvalue and issecretvalue(npc)) then npc = "?" end
     local zone, count = ZoneName(), 0
     for i = 1, n do
         local id, unit = ReadMerchantItem(i)
