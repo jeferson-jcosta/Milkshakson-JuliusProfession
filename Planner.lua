@@ -94,6 +94,10 @@ local function Reagents(id)
     return list, s.outputItemID, s.quantityMin
 end
 
+-- Last profession rank of this client (Artisan): below it, the game's max is
+-- the cap of the rank you have, and a trainer teaches the next one.
+ns.PROF_CAP = 300
+
 -- Skill and max of the open profession. The child (tier) info can come with
 -- 0/0 (seen in game: "Tailoring 0/0" while the game showed 163/225), so the
 -- first one with a max wins; last, the spellbook's profession list by name.
@@ -334,6 +338,8 @@ function ns:Plan(opts, snap)
     -- at the top: nothing more to spend on this one
     if plan.max > 0 and plan.skill >= plan.max then
         plan.maxed = true
+        -- top of the current rank only (75/150/225): a trainer teaches the next one
+        plan.capped = plan.max < ns.PROF_CAP
         plan.trainerKnown = ns:TrainerRecipes(plan.name) ~= nil
         return plan
     end

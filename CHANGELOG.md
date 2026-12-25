@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Top of a rank is not the top of the profession:** at 75/75, 150/150 or 225/225 Julius no longer says "Maxed!"; it tells you to visit a trainer of the profession to learn the next rank (the "don't open with this profession" box only shows at the real top, 300).
+
 ## 0.6.2
 - **Fix: Lua error at some vendors:** when the game hides the vendor's name (secret value), Julius no longer compares it (it errored "attempt to compare a secret string value").
 

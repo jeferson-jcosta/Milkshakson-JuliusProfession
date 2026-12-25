@@ -777,7 +777,7 @@ function Refresh()
     if plan and not ns.manual and (not db.openWithProf or db.quietProf[plan.name]) then frame:Hide(); return end
     local party = frame.maxed
     party:SetShown(plan and plan.maxed or false)
-    party.quiet:SetShown(plan and plan.maxed or false)
+    party.quiet:SetShown(plan and plan.maxed and not plan.capped or false)
     empty:ClearAllPoints()
     if plan and plan.maxed then
         party.prof = plan.name
@@ -810,7 +810,11 @@ function Refresh()
             for n, e in ipairs(list) do i = i + 1; y = y - (fn(GetRow(i), e, y, n) or REC_H) end
         end
         if plan.maxed then
-            empty:SetText(L.MAXED_TITLE .. "\n\n" .. L.MAXED:format(plan.name, plan.skill, plan.max))
+            if plan.capped then
+                empty:SetText(L.CAPPED_TITLE .. "\n\n" .. L.CAPPED:format(plan.name, plan.skill, plan.max))
+            else
+                empty:SetText(L.MAXED_TITLE .. "\n\n" .. L.MAXED:format(plan.name, plan.skill, plan.max))
+            end
         elseif plan.atTrainer then
             -- at the trainer: what to learn now, then the next skill steps
             local now, later, steps = {}, {}, {}
