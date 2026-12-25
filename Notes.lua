@@ -10,6 +10,15 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.6.3",
+      en = {
+        "**Time to see a trainer:** at the top of your current rank (75/75, 150/150, 225/225) Julius tells you to visit a trainer of the profession to learn the next rank, instead of saying \"Maxed!\".",
+        "The \"don't open with this profession\" box only shows at the real top of the profession (300).",
+      },
+      pt = {
+        "**Hora do treinador:** no máximo do seu nível atual (75/75, 150/150, 225/225) o Julius manda procurar um treinador da profissão para aprender o próximo nível, em vez de dizer \"No máximo!\".",
+        "Correção: a caixa \"Não abrir com esta profissão\" só aparece no máximo de verdade da profissão (300).",
+      } },
     { v = "0.6.2",
       en = {
         "**Lua error at some vendors:** the vendor's name, where the game hides it (a secret value), it is no longer compared (it gave \"attempt to compare a secret string value\" Lua errors).",
