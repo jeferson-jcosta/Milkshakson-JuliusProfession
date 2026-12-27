@@ -10,6 +10,17 @@ ns.JULIUS_LINE = {
 }
 
 ns.NOTES = {
+    { v = "0.7.0",
+      en = {
+        "**Save materials:** mark what you don't want to spend on levelling (Felcloth for Mooncloth, for example) and Julius leaves out the recipes that would use it, even when it would go into something you'd have to craft first. Recipes with a cooldown still show: they are what you save for.",
+        "**Mark and unmark** with a right click on a material in the list, or in the window with checkboxes: \"Save materials\" at the bottom, `/jp keep` or Options.",
+        "**See what was left out:** hover \"Saved\" at the bottom of the window. An item is either saved or marked to sell, never both.",
+      },
+      pt = {
+        "**Guardar materiais:** marque o que você não quer gastar para upar (tecido vil para a Lunatrama, por exemplo) e o Julius tira da lista as receitas que usariam, mesmo quando ele iria para algo que você teria que criar antes. Receitas com recarga continuam aparecendo: é para elas que você guarda.",
+        "**Marque e desmarque** com o botão direito num material da lista, ou na janela com caixinhas: \"Guardar materiais\" embaixo, `/jp guardar` ou Opções.",
+        "**Veja o que saiu da lista:** passe o mouse em \"Guardados\", embaixo na janela. Um item fica guardado ou marcado para vender, nunca os dois.",
+      } },
     { v = "0.6.3",
       en = {
         "**Time to see a trainer:** at the top of your current rank (75/75, 150/150, 225/225) Julius tells you to visit a trainer of the profession to learn the next rank, instead of saying \"Maxed!\".",

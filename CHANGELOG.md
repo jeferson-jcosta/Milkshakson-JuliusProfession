@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Julius Profession
 
-## Unreleased
+## 0.7.0
 - **Save materials:** mark what you don't want to spend on levelling (e.g. Felcloth for Mooncloth) in the window's footer, with a right click on a material, with `/jp keep` or in Options. Recipes that would use it are left out, also when it would go into something you'd have to craft first; recipes with a cooldown still show. Hover the footer to see what was left out. An item is either saved or marked to sell, not both.
 
 ## 0.6.3
