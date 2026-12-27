@@ -27,6 +27,7 @@ function ns:BuildOptions(db)
         { L.CFG_UNQUIET, function() wipe(db.quietProf); R() end } })
     UI:Buttons(p, { { L.CFG_SELL, function() if ns.Sell then ns.Sell:Toggle() end end },
         { L.CFG_ALTS, function() if ns.Alts then ns.Alts:Toggle() end end } })
+    UI:Buttons(p, { { L.KEEP_TITLE, function() if ns.Keep then ns.Keep:Toggle() end end } })
 
     p = Tab(L.CFG_LIST)
     UI:Check(p, L.CFG_CHEAPEST, L.CFG_CHEAPEST_TIP, function() return db.cheapest end, function(v) db.cheapest = v; R() end)

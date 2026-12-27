@@ -35,6 +35,8 @@ local function ItemCount(itemID, bank)
     return n or 0
 end
 
+ns.ItemCount = ItemCount
+
 local function ItemName(itemID)
     local name = (C_Item and C_Item.GetItemNameByID and Call(C_Item.GetItemNameByID, itemID))
         or (GetItemInfo and Call(GetItemInfo, itemID))
@@ -332,7 +334,7 @@ function ns:Plan(opts, snap)
     end
     local plan = {
         name = s.name,
-        now = {}, farm = {}, learned = {}, hiddenAH = {}, trainer = {},
+        now = {}, farm = {}, learned = {}, hiddenAH = {}, hiddenKeep = {}, trainer = {},
     }
     plan.skill, plan.max = s.skill or 0, s.max or 0
     -- at the top: nothing more to spend on this one
@@ -379,11 +381,31 @@ function ns:Plan(opts, snap)
     for _, r in ipairs(recipes) do if r.output then outputs[r.output] = true end end
     ns:LearnCrafts(plan.name, outputs)
 
+    -- The material you save (Keep.lua) a recipe would spend: one of its own, or
+    -- of a recipe you'd have to craft first. A recipe with a cooldown may use
+    -- it: that is what it is saved for (Felcloth -> Mooncloth).
+    local function Saved(r, depth)
+        if r.cd or not ns.Keep then return nil end
+        for _, g in ipairs(r.reagents) do
+            if ns.Keep:Marked(g.itemID) then return g.itemID end
+            local m = makes[g.itemID]
+            if m and m ~= r and depth < 4 and not ns:Vendor(g.itemID) and ItemCount(g.itemID, opts.bank) < g.qty then
+                local id = Saved(m, depth + 1)
+                if id then return id end
+            end
+        end
+    end
+
     -- How to get a recipe's materials and what it costs (for known recipes and
     -- the trainer's). false = it needs the Auction House and Julius has 1 job.
     -- cost = gold paid at the vendor; value = what a vendor would pay for the
     -- materials you use from bags / gathering.
     local function Source(r)
+        local saved = Saved(r, 0)
+        if saved then
+            plan.hiddenKeep[#plan.hiddenKeep + 1] = { name = r.name, item = saved, train = r.train }
+            return false
+        end
         do
             local cost, value, canNow, missing, vendorOnly, skip = 0, 0, math.huge, {}, true, false
             for _, g in ipairs(r.reagents) do

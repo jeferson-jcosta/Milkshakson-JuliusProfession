@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Julius Profession
 
+## Unreleased
+- **Save materials:** mark what you don't want to spend on levelling (e.g. Felcloth for Mooncloth) in the window's footer, with a right click on a material, with `/jp keep` or in Options. Recipes that would use it are left out, also when it would go into something you'd have to craft first; recipes with a cooldown still show. Hover the footer to see what was left out. An item is either saved or marked to sell, not both.
+
 ## 0.6.3
 - **Top of a rank is not the top of the profession:** at 75/75, 150/150 or 225/225 Julius no longer says "Maxed!"; it tells you to visit a trainer of the profession to learn the next rank (the "don't open with this profession" box only shows at the real top, 300).
 

@@ -18,7 +18,7 @@ local db
 local function PlanOpts()
     return { yellow = db.yellow, green = db.green, bank = db.bank, cheapest = db.cheapest, rich = db.rich }
 end
-local frame, scroll, content, title, empty, prof, bar, skillText, jobsCheck, bagsCheck, hiddenBtn
+local frame, scroll, content, title, empty, prof, bar, skillText, jobsCheck, bagsCheck, hiddenBtn, keepBtn
 local TOP = 30          -- header band (addon name, gear, close)
 local SUB = 50          -- profession line + skill bar under it
 local rows = {}
@@ -327,13 +327,38 @@ local function Build()
     end)
     bagsCheck:SetScript("OnEnter", BagsTip)
     bagsCheck:SetScript("OnLeave", GameTooltip_Hide)
+    -- "Save materials" (Keep.lua): how many are saved; click for the list
+    keepBtn = CreateFrame("Button", "JuliusProfessionKeepOpen", frame)
+    frame.keep = keepBtn
+    keepBtn:SetPoint("BOTTOMRIGHT", -12, 5)
+    keepBtn:SetSize(120, 16)
+    keepBtn.text = keepBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    keepBtn.text:SetPoint("RIGHT")
+    keepBtn:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    keepBtn:SetScript("OnClick", function() if ns.Keep then ns.Keep:Toggle() end end)
+    keepBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.KEEP_TITLE, 1, 0.82, 0)
+        GameTooltip:AddLine(L.KEEP_NOTE, 1, 1, 1, true)
+        local list = rawget(self, "list") or {}
+        if #list > 0 then GameTooltip:AddLine(L.KEEP_HIDDEN, 1, 0.82, 0) end
+        for _, h in ipairs(list) do
+            local name = h.train and L.HIDDEN_TRAIN:format(h.name or "?") or (h.name or "?")
+            GameTooltip:AddLine(L.HIDDEN_LINE:format(name, ns.ItemName(h.item) or ("#" .. h.item)), 1, 1, 1, true)
+        end
+        GameTooltip:AddLine(L.KEEP_CLICK, 0.6, 0.8, 1, true)
+        GameTooltip:Show()
+    end)
+    keepBtn:SetScript("OnLeave", GameTooltip_Hide)
     hiddenBtn = CreateFrame("Button", nil, frame)
     frame.hidden = hiddenBtn
     hiddenBtn:SetPoint("BOTTOMLEFT", 12, 5)
-    hiddenBtn:SetPoint("BOTTOMRIGHT", -12, 5)
+    hiddenBtn:SetPoint("RIGHT", keepBtn, "LEFT", -6, 0)
     hiddenBtn:SetHeight(16)
     hiddenBtn.text = hiddenBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hiddenBtn.text:SetPoint("LEFT")
+    hiddenBtn.text:SetPoint("RIGHT")
+    hiddenBtn.text:SetWordWrap(false)
     hiddenBtn.text:SetJustifyH("LEFT")
     hiddenBtn:SetScript("OnEnter", function(self)
         local list = self.list
@@ -516,6 +541,7 @@ end
 -- One material under the recipe name: icon + "have/need", the item's tooltip.
 local CHIP_W = 58
 local BANK_ICON = " |TInterface\\Minimap\\Tracking\\Banker:12:12|t"
+local KEEP_ICON = " |TInterface\\LFGFrame\\UI-LFG-ICON-LOCK:12:12|t"   -- saved (Keep.lua)
 local function Chip_OnEnter(self)
     local g = rawget(self, "g")   -- (rawget: frames may answer unknown keys)
     if not g then return end
@@ -523,13 +549,19 @@ local function Chip_OnEnter(self)
     ItemTip(g.itemID, ns.ItemName(g.itemID))
     local col = (g.kind == "vendor" or g.kind == "ah") and { 0.6, 0.9, 1 } or (g.have >= g.qty and { 0.4, 1, 0.4 } or { 1, 0.6, 0.4 })
     GameTooltip:AddLine(SourceLine(g), col[1], col[2], col[3], true)
+    GameTooltip:AddLine(ns.Keep and ns.Keep:Marked(g.itemID) and L.KEEP_CHIP_ON or L.KEEP_CHIP_OFF, 1, 0.82, 0.3, true)
     if g.craft and g.craft.id then GameTooltip:AddLine(L.TIP_CHIP_CRAFT:format(g.craft.name or "?"), 0.5, 0.8, 1, true) end
     GameTooltip:Show()
 end
 
--- a material one of your recipes makes: the click opens that recipe
-local function Chip_OnClick(self, row)
+-- a material one of your recipes makes: the click opens that recipe; right
+-- click: save it (not spent on levelling) / stop saving it
+local function Chip_OnClick(self, row, button)
     local g = rawget(self, "g")
+    if button == "RightButton" then
+        if g and ns.Keep then ns.Keep:Set(g.itemID, not ns.Keep:Marked(g.itemID)) end
+        return
+    end
     if g and g.craft and g.craft.id then
         ns.selected = g.craft.id
         ns.SelectRecipe(g.craft.id)
@@ -552,7 +584,8 @@ local function GetChip(row, k)
     c.count:SetPoint("LEFT", c.icon, "RIGHT", 3, 0)
     c:SetScript("OnEnter", Chip_OnEnter)
     c:SetScript("OnLeave", GameTooltip_Hide)
-    c:SetScript("OnClick", function(self) Chip_OnClick(self, row) end)
+    c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    c:SetScript("OnClick", function(self, button) Chip_OnClick(self, row, button) end)
     row.chips[k] = c
     return c
 end
@@ -701,6 +734,7 @@ function Chips(row, reagents)   -- (local, declared above RecipeRow)
         local col = (g.kind == "vendor" or g.kind == "ah") and "99e6ff" or (g.have >= g.qty and "66ff66" or "ff9966")
         -- the bank icon when what you have is (partly) in the bank: go get it first
         local bank = (g.inBank or 0) > 0 and (g.bags or 0) < g.qty and BANK_ICON or ""
+        if ns.Keep and ns.Keep:Marked(g.itemID) then bank = bank .. KEEP_ICON end
         c.count:SetText(("|cff%s%d/%d|r%s"):format(col, math.min(g.have, 999), g.qty, bank))
         local w = 19 + math.ceil(c.count:GetStringWidth() or 30)
         c:SetWidth(w)
@@ -760,6 +794,10 @@ local function Footer(plan)
     end
     hiddenBtn.list = list
     hiddenBtn.text:SetText(txt)
+    local kept = ns.Keep and ns.Keep:Count() or 0
+    keepBtn.list = plan and plan.hiddenKeep or {}
+    keepBtn.text:SetText(kept > 0 and L.KEEP_COUNT:format(kept) or L.KEEP_TITLE)
+    keepBtn:SetWidth(math.ceil(tonumber(keepBtn.text:GetStringWidth()) or 110) + 4)
 end
 
 function Refresh()
@@ -849,7 +887,8 @@ function Refresh()
                     i = i + 1; y = y - NoteRow(GetRow(i), L.SEC_TRAINER_NONE, y)
                 end
             end
-            empty:SetText(#plan.now + #plan.farm + #(plan.cooldown or {}) == 0 and L.NOTHING or "")
+            empty:SetText(#plan.now + #plan.farm + #(plan.cooldown or {}) == 0
+                and (#plan.hiddenKeep > 0 and L.KEEP_ALL:format(#plan.hiddenKeep) or L.NOTHING) or "")
         end
     else
         prof:SetText("")
@@ -899,6 +938,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         db.vendor = db.vendor or {}
         db.merchants = db.merchants or {}
         db.trainers = db.trainers or {}
+        db.keep = db.keep or {}         -- itemID -> true: saved, not spent on levelling (Keep.lua)
         db.sell = db.sell or {}         -- itemID -> true: marked to sell at a vendor (Sell.lua)
         ns.db = db
         ns:ApplyLocale(db.locale)
@@ -974,6 +1014,8 @@ SlashCmdList.JULIUSPROFESSION = function(msg)
         Refresh()
     elseif msg == "sell" or msg == "vender" then
         if ns.Sell then ns.Sell:Toggle() end
+    elseif msg == "keep" or msg == "guardar" then
+        if ns.Keep then ns.Keep:Toggle() end
     elseif msg == "alts" or msg == "personagens" then
         if ns.Alts then ns.Alts:Toggle() end
     elseif msg == "vendors" then
@@ -1019,6 +1061,7 @@ SlashCmdList.JULIUSPROFESSION = function(msg)
         print(PREFIX .. L.HELP3:format(table.concat(ns:AvailableLocales(), ", ")))
         print(PREFIX .. L.HELP4)
         print(PREFIX .. L.HELP5)
+        print(PREFIX .. L.HELP6)
     end
 end
 

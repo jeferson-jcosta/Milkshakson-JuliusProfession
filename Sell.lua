@@ -40,6 +40,7 @@ function S:Set(id, on)
     local db = DB()
     if not (db and id) then return end
     db.sell[id] = on and true or nil
+    if on and ns.Keep and ns.Keep:Marked(id) then ns.Keep:Set(id, false) end -- saved or sold, not both
     S:Update()
 end
 

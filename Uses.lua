@@ -251,6 +251,7 @@ function U.OnTooltip(tt, data)
     if ns.Sell and ns.Sell:Marked(id) then
         tt:AddLine("|cff33ff99Julius|r: |TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t " .. ns.L.SELL_MARKED_TT, 1, 0.82, 0)
     end
+    if ns.Keep and ns.Keep:Marked(id) then tt:AddLine("|cff33ff99Julius|r: " .. ns.L.KEEP_MARKED_TT, 1, 0.82, 0) end
     local ok, lines = pcall(U.Lines, U, id)
     if not ok or not lines then return end
     tt:AddLine(" ")
